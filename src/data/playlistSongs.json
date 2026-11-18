@@ -2219,5 +2219,143 @@
     "spotifyUrl": "https://open.spotify.com/track/2jax7HOKamlK7kGp1ItFGH",
     "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e0284ed33560abf3c1db7013cd9",
     "addedAt": "2026-10-30T17:41:09.549Z"
+  },
+  {
+    "id": "born-again-josh-garrels",
+    "title": "Born Again",
+    "artists": "Josh Garrels",
+    "genre": "Indie",
+    "themes": [],
+    "keywords": [
+      "born",
+      "again"
+    ],
+    "spotifyTrackId": "6W1qloLs5T81R8MKROdmCl",
+    "spotifyUrl": "https://open.spotify.com/track/6W1qloLs5T81R8MKROdmCl",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e029653fbbdf0480a87eeb28d20",
+    "addedAt": "2026-11-18T19:56:06.870Z"
+  },
+  {
+    "id": "theater-carpet-tyler-corbin",
+    "title": "Theater Carpet",
+    "artists": "Tyler Corbin",
+    "genre": "Indie",
+    "themes": [],
+    "keywords": [
+      "theater",
+      "carpet"
+    ],
+    "spotifyTrackId": "4Cwa5OiCI6KTyJIKQB94F9",
+    "spotifyUrl": "https://open.spotify.com/track/4Cwa5OiCI6KTyJIKQB94F9",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e02d53577b7829e23f4dba45769",
+    "addedAt": "2026-11-18T19:56:06.870Z"
+  },
+  {
+    "id": "woven-acoustic-version-tyler-corbin",
+    "title": "Woven - Acoustic Version",
+    "artists": "Tyler Corbin",
+    "genre": "Indie",
+    "themes": [],
+    "keywords": [
+      "woven",
+      "acoustic",
+      "version"
+    ],
+    "spotifyTrackId": "4nHt43UkXNde8WSSBhWptE",
+    "spotifyUrl": "https://open.spotify.com/track/4nHt43UkXNde8WSSBhWptE",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e02fcdf5f6529bc4ffc9d269623",
+    "addedAt": "2026-11-18T19:56:06.870Z"
+  },
+  {
+    "id": "american-jesus-blake-lacy",
+    "title": "American Jesus",
+    "artists": "Blake Lacy",
+    "genre": "Indie",
+    "themes": [],
+    "keywords": [
+      "american",
+      "jesus"
+    ],
+    "spotifyTrackId": "6T7bN7gCI3Bi2vi4gGLi5g",
+    "spotifyUrl": "https://open.spotify.com/track/6T7bN7gCI3Bi2vi4gGLi5g",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e02cdad3866d7da9924a59cae9f",
+    "addedAt": "2026-11-18T19:56:06.870Z"
+  },
+  {
+    "id": "our-bread-acoustic-version-tyler-corbin-blake-la",
+    "title": "Our Bread - Acoustic Version",
+    "artists": "Tyler Corbin, Blake Lacy",
+    "genre": "Indie",
+    "themes": [],
+    "keywords": [
+      "our",
+      "bread",
+      "acoustic",
+      "version"
+    ],
+    "spotifyTrackId": "7lLrhPJ83ThM2GN8Zau2N3",
+    "spotifyUrl": "https://open.spotify.com/track/7lLrhPJ83ThM2GN8Zau2N3",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e02fcdf5f6529bc4ffc9d269623",
+    "addedAt": "2026-11-18T19:56:06.870Z"
+  },
+  {
+    "id": "what-we-need-tyler-corbin",
+    "title": "What We Need",
+    "artists": "Tyler Corbin",
+    "genre": "Indie",
+    "themes": [],
+    "keywords": [
+      "what",
+      "need"
+    ],
+    "spotifyTrackId": "01CUx27loT7S6VpQdjaG1U",
+    "spotifyUrl": "https://open.spotify.com/track/01CUx27loT7S6VpQdjaG1U",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e020a136b0eda1bb1a2ab6548e5",
+    "addedAt": "2026-11-18T19:56:06.870Z"
+  },
+  {
+    "id": "take-me-back-leave-me-there-cody-johnson",
+    "title": "Take Me Back (Leave Me There)",
+    "artists": "Cody Johnson",
+    "genre": "Indie",
+    "themes": [],
+    "keywords": [
+      "take",
+      "back",
+      "leave",
+      "there"
+    ],
+    "spotifyTrackId": "3eZcmEO0X0nsfV8E3NZelo",
+    "spotifyUrl": "https://open.spotify.com/track/3eZcmEO0X0nsfV8E3NZelo",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e02b4a65f960d0f3a7f25f6371f",
+    "addedAt": "2026-11-18T19:56:06.870Z"
+  },
+  {
+    "id": "elijah-brogan-gaskill",
+    "title": "Elijah",
+    "artists": "Brogan Gaskill",
+    "genre": "Indie",
+    "themes": [],
+    "keywords": [
+      "elijah"
+    ],
+    "spotifyTrackId": "1aFUhvRb2cwlJQGQ1MAei7",
+    "spotifyUrl": "https://open.spotify.com/track/1aFUhvRb2cwlJQGQ1MAei7",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e028a89a6d6718b094e61baeb96",
+    "addedAt": "2026-11-18T19:56:06.870Z"
+  },
+  {
+    "id": "the-well-brogan-gaskill",
+    "title": "The Well",
+    "artists": "Brogan Gaskill",
+    "genre": "Indie",
+    "themes": [],
+    "keywords": [
+      "well"
+    ],
+    "spotifyTrackId": "7eZEDmQPTGWm6FXVcvguMm",
+    "spotifyUrl": "https://open.spotify.com/track/7eZEDmQPTGWm6FXVcvguMm",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e02805b615d5f535b4ab46b6fdf",
+    "addedAt": "2026-11-18T19:56:06.870Z"
   }
 ]
