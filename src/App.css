@@ -3085,8 +3085,16 @@ a.prayer-secondary-btn:visited {
   margin: 0 0 1rem;
 }
 
+.wallpaper-related-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
 .wallpaper-related-label {
-  margin: 0 0 0.55rem;
+  margin: 0;
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -3094,70 +3102,60 @@ a.prayer-secondary-btn:visited {
   color: var(--text-muted);
 }
 
+.wallpaper-related-download-all {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: lowercase;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.wallpaper-related-download-all:hover:not(:disabled) {
+  color: var(--accent-deep);
+}
+
+.wallpaper-related-download-all:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .wallpaper-related-row {
   display: flex;
-  gap: 0.55rem;
-  overflow-x: auto;
-  padding-bottom: 0.2rem;
-  scrollbar-width: thin;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 
-.wallpaper-related-thumb {
-  display: block;
-  flex: 0 0 auto;
-  padding: 0;
+.wallpaper-related-chip {
+  padding: 0.32rem 0.62rem;
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0.55rem;
-  background: transparent;
+  border-radius: 999px;
   cursor: pointer;
-  overflow: hidden;
   transition:
-    border-color 0.18s ease,
-    transform 0.18s ease;
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
-.wallpaper-related-thumb:hover {
+.wallpaper-related-chip:hover {
+  color: var(--accent);
   border-color: var(--accent);
-  transform: translateY(-1px);
+  background: var(--accent-soft);
 }
 
-.wallpaper-related-thumb:focus-visible {
+.wallpaper-related-chip:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.wallpaper-related-thumb-art {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 4.6rem;
-  height: 7.4rem;
-  padding: 0.45rem 0.4rem 0.4rem;
-  text-align: left;
-}
-
-.wallpaper-related-thumb-verse {
-  display: flex;
-  flex-direction: column;
-  gap: 0.12rem;
-  font-family: var(--font-display);
-  font-size: 0.42rem;
-  font-weight: 400;
-  line-height: 1.25;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  overflow: hidden;
-}
-
-.wallpaper-related-thumb-ref {
-  margin-top: 0.35rem;
-  font-family: var(--font-body);
-  font-size: 0.38rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--wallpaper-reference, var(--accent));
-  line-height: 1.2;
 }
 
 .wallpaper-options {

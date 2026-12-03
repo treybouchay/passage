@@ -3,11 +3,7 @@ import { createPortal } from 'react-dom'
 import type { Passage } from '../data/passages'
 import { downloadWallpaper, renderWallpaperPng } from '../lib/exportWallpaper'
 import { canGenerateWallpaper, formatVerseLines } from '../lib/formatVerseLines'
-import {
-  getPassageColorScheme,
-  type PassageColorScheme,
-  type WallpaperColorStyle,
-} from '../lib/passageColorScheme'
+import { getPassageColorScheme, type WallpaperColorStyle } from '../lib/passageColorScheme'
 import { suggestRelatedWallpapers } from '../lib/relatedWallpapers'
 import {
   DEFAULT_WALLPAPER_SPACING,
@@ -56,47 +52,6 @@ function nonEmptyLines(lines: string[]): string[] {
   return lines.filter(Boolean)
 }
 
-function WallpaperRelatedThumb({
-  passage,
-  scheme,
-  onSelect,
-}: {
-  passage: Passage
-  scheme: PassageColorScheme
-  onSelect: (passage: Passage) => void
-}) {
-  const previewLines = useMemo(
-    () => formatVerseLines(passage.text).map((line) => line.text).slice(0, 5),
-    [passage.text],
-  )
-
-  return (
-    <button
-      type="button"
-      className="wallpaper-related-thumb"
-      onClick={() => onSelect(passage)}
-      aria-label={`Open wallpaper for ${passage.reference}`}
-    >
-      <span
-        className="wallpaper-related-thumb-art"
-        style={{
-          backgroundColor: scheme.background,
-          color: scheme.text,
-          ['--wallpaper-accent' as string]: scheme.accent,
-          ['--wallpaper-reference' as string]: scheme.reference,
-        }}
-      >
-        <span className="wallpaper-related-thumb-verse">
-          {previewLines.map((line, index) => (
-            <span key={`${index}-${line}`}>{line}</span>
-          ))}
-        </span>
-        <span className="wallpaper-related-thumb-ref">{passage.reference}</span>
-      </span>
-    </button>
-  )
-}
-
 interface PassageWallpaperModalProps {
   passage: Passage
   onClose: () => void
@@ -108,6 +63,7 @@ export function PassageWallpaperModal({
 }: PassageWallpaperModalProps) {
   const exportRef = useRef<HTMLDivElement>(null)
   const printExportRef = useRef<HTMLDivElement>(null)
+  const batchExportRef = useRef<HTMLDivElement>(null)
   const [passage, setPassage] = useState(initialPassage)
   const [translation, setTranslation] = useState<BibleTranslation>('niv')
   const [scriptureText, setScriptureText] = useState(initialPassage.text)
@@ -124,6 +80,12 @@ export function PassageWallpaperModal({
   const [lineText, setLineText] = useState(() => linesToText(autoLines))
   const [spacing, setSpacing] = useState<WallpaperSpacing>(DEFAULT_WALLPAPER_SPACING)
   const [isSaving, setIsSaving] = useState(false)
+  const [isDownloadingAll, setIsDownloadingAll] = useState(false)
+  const [batchExport, setBatchExport] = useState<{
+    id: string
+    reference: string
+    lines: string[]
+  } | null>(null)
   const [isOrdering, setIsOrdering] = useState(false)
   const [showOrderForm, setShowOrderForm] = useState(false)
   const [apiReady, setApiReady] = useState<boolean | null>(null)
@@ -237,6 +199,54 @@ export function PassageWallpaperModal({
       setStatus('could not save wallpaper — try again')
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  async function handleDownloadAll() {
+    const pack = [
+      {
+        id: passage.id,
+        reference: passage.reference,
+        lines: exportLines.length
+          ? exportLines
+          : formatVerseLines(passage.text).map((line) => line.text),
+      },
+      ...relatedPassages.map((related) => ({
+        id: related.id,
+        reference: related.reference,
+        lines: formatVerseLines(related.text).map((line) => line.text),
+      })),
+    ].filter((item) => item.lines.length > 0)
+
+    if (pack.length === 0) {
+      setStatus('nothing to download')
+      return
+    }
+
+    setIsDownloadingAll(true)
+    setStatus(null)
+    try {
+      for (const item of pack) {
+        setBatchExport(item)
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        })
+        await document.fonts.ready
+        if (!batchExportRef.current) continue
+        const blob = await renderWallpaperPng(
+          batchExportRef.current,
+          scheme.background,
+        )
+        downloadWallpaper(blob, item.id, variant, colorStyle)
+        // Browsers throttle multi-file downloads without a short gap.
+        await new Promise((resolve) => window.setTimeout(resolve, 400))
+      }
+      setStatus(`downloaded ${pack.length} wallpapers`)
+    } catch {
+      setStatus('could not download all — try again')
+    } finally {
+      setBatchExport(null)
+      setIsDownloadingAll(false)
     }
   }
 
@@ -410,7 +420,17 @@ export function PassageWallpaperModal({
 
           {relatedPassages.length > 0 ? (
             <div className="wallpaper-related">
-              <p className="wallpaper-related-label">related wallpapers</p>
+              <div className="wallpaper-related-header">
+                <p className="wallpaper-related-label">related wallpapers</p>
+                <button
+                  type="button"
+                  className="wallpaper-related-download-all"
+                  onClick={handleDownloadAll}
+                  disabled={isDownloadingAll || translationLoading || isSaving}
+                >
+                  {isDownloadingAll ? 'downloading…' : 'download all'}
+                </button>
+              </div>
               <div
                 className="wallpaper-related-row"
                 role="list"
@@ -418,11 +438,14 @@ export function PassageWallpaperModal({
               >
                 {relatedPassages.map((related) => (
                   <div key={related.id} role="listitem">
-                    <WallpaperRelatedThumb
-                      passage={related}
-                      scheme={scheme}
-                      onSelect={selectRelatedPassage}
-                    />
+                    <button
+                      type="button"
+                      className="wallpaper-related-chip"
+                      onClick={() => selectRelatedPassage(related)}
+                      aria-label={`Open wallpaper for ${related.reference}`}
+                    >
+                      {related.reference}
+                    </button>
                   </div>
                 ))}
               </div>
@@ -700,6 +723,18 @@ export function PassageWallpaperModal({
           spacing={spacing}
           colorStyle={colorStyle}
         />
+        {batchExport ? (
+          <PassageWallpaper
+            ref={batchExportRef}
+            key={`batch-export-${batchExport.id}-${variant}-${colorStyle}`}
+            reference={batchExport.reference}
+            lines={batchExport.lines}
+            variant={variant}
+            scheme={scheme}
+            spacing={DEFAULT_WALLPAPER_SPACING}
+            colorStyle={colorStyle}
+          />
+        ) : null}
       </div>
     </div>,
     document.body,
