@@ -863,7 +863,7 @@
   padding-left: 0.85rem;
   border-left: 2px solid var(--sage);
   /* Resting = not in focus. Scroll position (or keyboard focus) brings one forward. */
-  opacity: 0.45;
+  opacity: var(--scroll-focus-dim, 0.34);
   transition:
     border-left-color 0.35s ease,
     opacity 0.4s ease;
@@ -2638,7 +2638,7 @@ a.prayer-secondary-btn:visited {
 
 .favorite-song-card {
   min-width: 0;
-  opacity: 0.45;
+  opacity: var(--scroll-focus-dim, 0.34);
   transition: opacity 0.4s ease;
 }
 

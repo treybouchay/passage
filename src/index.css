@@ -21,6 +21,8 @@
   --text-secondary: #4A6356;
   --text-muted: #7A9488;
   --line: #C8D9CE;
+  /* Unfocused cards in scroll-spy lists (passages, prayers, songs). */
+  --scroll-focus-dim: 0.34;
 
   font-family: var(--font-body);
   line-height: 1.5;
