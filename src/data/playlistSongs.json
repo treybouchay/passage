@@ -2357,5 +2357,37 @@
     "spotifyUrl": "https://open.spotify.com/track/7eZEDmQPTGWm6FXVcvguMm",
     "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e02805b615d5f535b4ab46b6fdf",
     "addedAt": "2026-11-18T19:56:06.870Z"
+  },
+  {
+    "id": "all-is-well-brogan-gaskill",
+    "title": "All Is Well",
+    "artists": "Brogan Gaskill",
+    "genre": "Indie",
+    "themes": [],
+    "keywords": [
+      "all",
+      "well"
+    ],
+    "spotifyTrackId": "4Hlihtlblz5ItoYh8edlc4",
+    "spotifyUrl": "https://open.spotify.com/track/4Hlihtlblz5ItoYh8edlc4",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e028a89a6d6718b094e61baeb96",
+    "addedAt": "2026-12-03T14:25:29.585Z"
+  },
+  {
+    "id": "fill-your-cup-with-joy-in-the-fields-paul-zach",
+    "title": "Fill Your Cup With Joy (In The Fields)",
+    "artists": "Paul Zach",
+    "genre": "Indie",
+    "themes": [],
+    "keywords": [
+      "fill",
+      "cup",
+      "joy",
+      "fields"
+    ],
+    "spotifyTrackId": "6dqWurjjEYWr636tNqszZ3",
+    "spotifyUrl": "https://open.spotify.com/track/6dqWurjjEYWr636tNqszZ3",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e022f63a265c5ca374be63f5783",
+    "addedAt": "2026-12-03T14:25:29.585Z"
   }
 ]
