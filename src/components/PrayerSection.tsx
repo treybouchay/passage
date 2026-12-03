@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { allThemes, type Passage } from '../data/passages'
 import { BibleTranslationProvider } from '../lib/bibleTranslationContext'
+import { RESULTS_PER_PAGE } from '../lib/matchPassages'
 import { FavoriteButton } from './FavoriteButton'
+import { PassageList } from './PassageList'
 import { PassagePreviewModal, PrayerPassageLink } from './PassagePreviewModal'
 import { PassageText } from './PassageText'
 import { PassageTranslationBar } from './PassageTranslationBar'
@@ -18,6 +20,8 @@ import {
   type SavedPrayer,
 } from '../lib/userContent'
 
+const PRAYERS_PAGE_SIZE = RESULTS_PER_PAGE
+
 interface PrayerSectionProps {
   favoriteIds: string[]
   onToggleFavorite: (id: string) => void
@@ -32,7 +36,146 @@ function toggleTheme(themes: string[], theme: string): string[] {
     : [...themes, theme]
 }
 
-type LibraryTab = 'prayers' | 'reflections' | 'cards'
+type LibraryTab = 'prayers' | 'reflections' | 'cards' | 'favorites'
+
+function FavPrayerCard({
+  prayer,
+  focused = false,
+  onToggleFavorite,
+  onOpenPassage,
+}: {
+  prayer: SavedPrayer
+  focused?: boolean
+  onToggleFavorite: (id: string) => void
+  onOpenPassage: (prayer: SavedPrayer) => void
+}) {
+  return (
+    <article
+      className={`passage-card passage-card--prayer${focused ? ' passage-card--focused' : ''}`}
+    >
+      <div className="passage-card-header passage-card-header--end">
+        <FavoriteButton
+          active
+          onToggle={() => onToggleFavorite(prayer.id)}
+          label="Remove prayer from favorites"
+        />
+      </div>
+      <p className="passage-text passage-text--prayer">{prayer.text}</p>
+      {prayer.passageReference ? (
+        <PrayerPassageLink
+          passageId={prayer.passageId}
+          passageReference={prayer.passageReference}
+          onOpen={() => onOpenPassage(prayer)}
+        />
+      ) : null}
+      <div className="prayer-card-meta" aria-label="Date and themes">
+        {prayer.themes.length > 0 ? (
+          <ul className="passage-themes prayer-card-meta-themes" aria-label="Themes">
+            {prayer.themes.map((theme) => (
+              <li key={theme}>
+                <span className="passage-theme-tag">{theme}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <time
+          className="prayer-date prayer-card-meta-date"
+          dateTime={new Date(prayer.createdAt).toISOString()}
+        >
+          {formatPrayerDate(prayer.createdAt)}
+        </time>
+      </div>
+    </article>
+  )
+}
+
+function LibraryPrayerCard({
+  prayer,
+  focused = false,
+  favoriteActive,
+  cardSaved,
+  onToggleFavorite,
+  onOpenPassage,
+  onCard,
+  onEdit,
+  onDelete,
+}: {
+  prayer: SavedPrayer
+  focused?: boolean
+  favoriteActive: boolean
+  cardSaved: boolean
+  onToggleFavorite: (id: string) => void
+  onOpenPassage: (prayer: SavedPrayer) => void
+  onCard: (prayer: SavedPrayer) => void
+  onEdit: (prayer: SavedPrayer) => void
+  onDelete: (id: string) => void
+}) {
+  return (
+    <article
+      className={`passage-card passage-card--prayer${focused ? ' passage-card--focused' : ''}`}
+    >
+      <div className="passage-card-header passage-card-header--end">
+        <FavoriteButton
+          active={favoriteActive}
+          onToggle={() => onToggleFavorite(prayer.id)}
+          label={
+            favoriteActive
+              ? 'Remove prayer from favorites'
+              : 'Add prayer to favorites'
+          }
+        />
+      </div>
+      <p className="passage-text passage-text--prayer">{prayer.text}</p>
+      {prayer.passageReference ? (
+        <PrayerPassageLink
+          passageId={prayer.passageId}
+          passageReference={prayer.passageReference}
+          onOpen={() => onOpenPassage(prayer)}
+        />
+      ) : null}
+      <div className="prayer-card-meta" aria-label="Date and themes">
+        {prayer.themes.length > 0 ? (
+          <ul className="passage-themes prayer-card-meta-themes" aria-label="Themes">
+            {prayer.themes.map((theme) => (
+              <li key={theme}>
+                <span className="passage-theme-tag">{theme}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <time
+          className="prayer-date prayer-card-meta-date"
+          dateTime={new Date(prayer.createdAt).toISOString()}
+        >
+          {formatPrayerDate(prayer.createdAt)}
+        </time>
+      </div>
+      <div className="prayer-card-actions">
+        <button
+          type="button"
+          className="prayer-text-btn"
+          onClick={() => onCard(prayer)}
+        >
+          {cardSaved ? 'card saved' : 'card'}
+        </button>
+        <button
+          type="button"
+          className="prayer-text-btn"
+          onClick={() => onEdit(prayer)}
+        >
+          edit
+        </button>
+        <button
+          type="button"
+          className="prayer-text-btn prayer-text-btn--danger"
+          onClick={() => onDelete(prayer.id)}
+        >
+          delete
+        </button>
+      </div>
+    </article>
+  )
+}
 
 export function PrayerSection({
   favoriteIds,
@@ -53,6 +196,7 @@ export function PrayerSection({
   const [previewLinkedPassage, setPreviewLinkedPassage] = useState(false)
   const [savedCardIds, setSavedCardIds] = useState<string[]>(() => loadSavedPrayerCardIds())
   const [libraryTab, setLibraryTab] = useState<LibraryTab>('prayers')
+  const [page, setPage] = useState(1)
 
   useEffect(() => {
     if (!seedPassage) return
@@ -77,6 +221,47 @@ export function PrayerSection({
     if (!themeFilter) return prayers
     return prayers.filter((prayer) => prayer.themes.includes(themeFilter))
   }, [prayers, themeFilter])
+
+  const favoritePrayers = useMemo(() => {
+    const fav = new Set(favoriteIds)
+    return prayers.filter((prayer) => fav.has(prayer.id))
+  }, [prayers, favoriteIds])
+
+  const filteredFavoritePrayers = useMemo(() => {
+    if (!themeFilter) return favoritePrayers
+    return favoritePrayers.filter((prayer) => prayer.themes.includes(themeFilter))
+  }, [favoritePrayers, themeFilter])
+
+  const favoritePrayerThemes = useMemo(() => {
+    const themes = new Set<string>()
+    for (const prayer of favoritePrayers) {
+      for (const theme of prayer.themes) themes.add(theme)
+    }
+    return [...themes].sort()
+  }, [favoritePrayers])
+
+  const activePrayerList =
+    libraryTab === 'favorites' ? filteredFavoritePrayers : filteredPrayers
+  const activePrayerThemes =
+    libraryTab === 'favorites' ? favoritePrayerThemes : prayerThemes
+
+  const totalPrayerPages = Math.max(
+    1,
+    Math.ceil(activePrayerList.length / PRAYERS_PAGE_SIZE),
+  )
+  const prayerPageStart = (page - 1) * PRAYERS_PAGE_SIZE
+  const pagedPrayers = activePrayerList.slice(
+    prayerPageStart,
+    prayerPageStart + PRAYERS_PAGE_SIZE,
+  )
+
+  useEffect(() => {
+    setPage(1)
+  }, [themeFilter, libraryTab])
+
+  useEffect(() => {
+    if (page > totalPrayerPages) setPage(totalPrayerPages)
+  }, [page, totalPrayerPages])
 
   const savedCards = useMemo(() => {
     const idSet = new Set(savedCardIds)
@@ -297,16 +482,35 @@ export function PrayerSection({
             >
               cards
             </button>
+            <button
+              type="button"
+              role="tab"
+              id="saved-library-tab-favorites"
+              aria-selected={libraryTab === 'favorites'}
+              aria-controls="saved-library-panel-favorites"
+              className={`favorites-filter-chip${libraryTab === 'favorites' ? ' favorites-filter-chip--active' : ''}`}
+              onClick={() => setLibraryTab('favorites')}
+            >
+              favorites
+            </button>
           </div>
 
-          {libraryTab === 'prayers' ? (
+          {libraryTab === 'prayers' || libraryTab === 'favorites' ? (
             <div
-              id="saved-library-panel-prayers"
+              id={
+                libraryTab === 'favorites'
+                  ? 'saved-library-panel-favorites'
+                  : 'saved-library-panel-prayers'
+              }
               role="tabpanel"
-              aria-labelledby="saved-library-tab-prayers"
+              aria-labelledby={
+                libraryTab === 'favorites'
+                  ? 'saved-library-tab-favorites'
+                  : 'saved-library-tab-prayers'
+              }
               className="saved-library-panel"
             >
-              {prayerThemes.length > 0 ? (
+              {activePrayerThemes.length > 0 ? (
                 <div className="prayer-saved-filters" role="group" aria-label="Filter saved prayers by theme">
                   <span className="favorites-filter-label">theme</span>
                   <div className="favorites-filter-chips">
@@ -318,7 +522,7 @@ export function PrayerSection({
                     >
                       all
                     </button>
-                    {prayerThemes.map((theme) => (
+                    {activePrayerThemes.map((theme) => (
                       <button
                         key={theme}
                         type="button"
@@ -333,74 +537,72 @@ export function PrayerSection({
                 </div>
               ) : null}
 
-              {filteredPrayers.length === 0 ? (
-                <p className="favorites-group-empty">No prayers match this theme.</p>
+              {activePrayerList.length === 0 ? (
+                <p className="favorites-group-empty">
+                  {libraryTab === 'favorites'
+                    ? themeFilter
+                      ? 'No favorite prayers match this theme.'
+                      : 'No favorite prayers yet. Tap the halo on a prayer to keep it here.'
+                    : 'No prayers match this theme.'}
+                </p>
               ) : (
-                <ul className="saved-prayer-list">
-                  {filteredPrayers.map((prayer) => (
-                    <li key={prayer.id}>
-                      <article className="passage-card passage-card--prayer">
-                        <div className="passage-card-header">
-                          <time
-                            className="prayer-date"
-                            dateTime={new Date(prayer.createdAt).toISOString()}
-                          >
-                            {formatPrayerDate(prayer.createdAt)}
-                          </time>
-                          <FavoriteButton
-                            active={favoriteIds.includes(prayer.id)}
-                            onToggle={() => onToggleFavorite(prayer.id)}
-                            label={
-                              favoriteIds.includes(prayer.id)
-                                ? 'Remove prayer from favorites'
-                                : 'Add prayer to favorites'
-                            }
+                <>
+                  <PassageList
+                    itemCount={pagedPrayers.length}
+                    className="favorites-prayer-list"
+                  >
+                    {libraryTab === 'favorites'
+                      ? pagedPrayers.map((prayer) => (
+                          <FavPrayerCard
+                            key={prayer.id}
+                            prayer={prayer}
+                            onToggleFavorite={onToggleFavorite}
+                            onOpenPassage={setPreviewPrayer}
                           />
-                        </div>
-                        <p className="passage-text passage-text--prayer">{prayer.text}</p>
-                        {prayer.passageReference ? (
-                          <PrayerPassageLink
-                            passageId={prayer.passageId}
-                            passageReference={prayer.passageReference}
-                            onOpen={() => setPreviewPrayer(prayer)}
+                        ))
+                      : pagedPrayers.map((prayer) => (
+                          <LibraryPrayerCard
+                            key={prayer.id}
+                            prayer={prayer}
+                            favoriteActive={favoriteIds.includes(prayer.id)}
+                            cardSaved={savedCardIds.includes(prayer.id)}
+                            onToggleFavorite={onToggleFavorite}
+                            onOpenPassage={setPreviewPrayer}
+                            onCard={setCardPrayer}
+                            onEdit={handleEdit}
+                            onDelete={handleDelete}
                           />
-                        ) : null}
-                        {prayer.themes.length > 0 ? (
-                          <ul className="passage-themes" aria-label="Themes">
-                            {prayer.themes.map((theme) => (
-                              <li key={theme}>
-                                <span className="passage-theme-tag">{theme}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
-                        <div className="prayer-card-actions">
+                        ))}
+                  </PassageList>
+                  {totalPrayerPages > 1 ? (
+                    <nav
+                      className="results-pagination"
+                      aria-label={
+                        libraryTab === 'favorites'
+                          ? 'Favorite prayer pages'
+                          : 'Prayer pages'
+                      }
+                    >
+                      {Array.from({ length: totalPrayerPages }, (_, index) => {
+                        const pageNumber = index + 1
+                        return (
                           <button
+                            key={pageNumber}
                             type="button"
-                            className="prayer-text-btn"
-                            onClick={() => setCardPrayer(prayer)}
+                            className={`results-page-btn${page === pageNumber ? ' results-page-btn--active' : ''}`}
+                            aria-current={page === pageNumber ? 'page' : undefined}
+                            onClick={() => {
+                              setPage(pageNumber)
+                              window.scrollTo({ top: 0, behavior: 'smooth' })
+                            }}
                           >
-                            {savedCardIds.includes(prayer.id) ? 'card saved' : 'card'}
+                            {pageNumber}
                           </button>
-                          <button
-                            type="button"
-                            className="prayer-text-btn"
-                            onClick={() => handleEdit(prayer)}
-                          >
-                            edit
-                          </button>
-                          <button
-                            type="button"
-                            className="prayer-text-btn prayer-text-btn--danger"
-                            onClick={() => handleDelete(prayer.id)}
-                          >
-                            delete
-                          </button>
-                        </div>
-                      </article>
-                    </li>
-                  ))}
-                </ul>
+                        )
+                      })}
+                    </nav>
+                  ) : null}
+                </>
               )}
             </div>
           ) : libraryTab === 'reflections' ? (

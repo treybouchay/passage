@@ -1,23 +1,24 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Passage } from '../data/passages'
-import { FavoriteButton } from './FavoriteButton'
+import { RESULTS_PER_PAGE } from '../lib/matchPassages'
 import { FavoriteSongCard } from './FavoriteSongCard'
 import { PassageCard } from './PassageCard'
-import { PassagePreviewModal, PrayerPassageLink } from './PassagePreviewModal'
+import { PassageList } from './PassageList'
 import { PassageTranslationBar } from './PassageTranslationBar'
 import {
-  formatPrayerDate,
   resolveFavorites,
   resolveFavoriteSongs,
   type SavedPrayer,
 } from '../lib/userContent'
 import { BibleTranslationProvider } from '../lib/bibleTranslationContext'
 
-type TypeFilter = 'passages' | 'prayers' | 'songs'
+type TypeFilter = 'passages' | 'songs'
+
+/** Same page size as passage search — keeps scroll-focus proportions consistent. */
+const FAVORITES_PAGE_SIZE = RESULTS_PER_PAGE
 
 const TYPE_TABS: { id: TypeFilter; label: string }[] = [
   { id: 'passages', label: 'passages' },
-  { id: 'prayers', label: 'prayers' },
   { id: 'songs', label: 'songs' },
 ]
 
@@ -30,13 +31,8 @@ interface FavoritesSectionProps {
   onPray?: (passage: Passage) => void
 }
 
-function initialTypeFilter(
-  hasPassages: boolean,
-  hasPrayers: boolean,
-  hasSongs: boolean,
-): TypeFilter {
+function initialTypeFilter(hasPassages: boolean, hasSongs: boolean): TypeFilter {
   if (hasPassages) return 'passages'
-  if (hasPrayers) return 'prayers'
   if (hasSongs) return 'songs'
   return 'passages'
 }
@@ -51,19 +47,14 @@ export function FavoritesSection({
 }: FavoritesSectionProps) {
   const items = resolveFavorites(favoriteIds, prayers)
   const favoritePassages = items.filter((item) => item.kind === 'passage')
-  const favoritePrayers = items.filter((item) => item.kind === 'prayer')
   const favoriteSongs = resolveFavoriteSongs(favoriteSongIds)
 
   const [typeFilter, setTypeFilter] = useState<TypeFilter>(() =>
-    initialTypeFilter(
-      favoritePassages.length > 0,
-      favoritePrayers.length > 0,
-      favoriteSongs.length > 0,
-    ),
+    initialTypeFilter(favoritePassages.length > 0, favoriteSongs.length > 0),
   )
   const [themeFilter, setThemeFilter] = useState<string | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [previewPrayer, setPreviewPrayer] = useState<SavedPrayer | null>(null)
+  const [page, setPage] = useState(1)
 
   const passageThemes = useMemo(() => {
     const themes = new Set<string>()
@@ -73,52 +64,58 @@ export function FavoritesSection({
     return [...themes].sort()
   }, [favoritePassages])
 
-  const prayerThemes = useMemo(() => {
-    const themes = new Set<string>()
-    for (const item of favoritePrayers) {
-      for (const theme of item.prayer.themes) themes.add(theme)
-    }
-    return [...themes].sort()
-  }, [favoritePrayers])
-
   const songThemes = useMemo(() => {
     const themes = new Set<string>()
-    for (const song of favoriteSongs) {
+    for (const { song } of favoriteSongs) {
       for (const theme of song.themes) themes.add(theme)
     }
     return [...themes].sort()
   }, [favoriteSongs])
 
-  const themesForType = useMemo(() => {
-    if (typeFilter === 'passages') return passageThemes
-    if (typeFilter === 'prayers') return prayerThemes
-    return songThemes
-  }, [typeFilter, passageThemes, prayerThemes, songThemes])
+  const themesForType = typeFilter === 'passages' ? passageThemes : songThemes
 
   const filteredPassages = useMemo(() => {
     if (!themeFilter) return favoritePassages
     return favoritePassages.filter((item) => item.passage.themes.includes(themeFilter))
   }, [favoritePassages, themeFilter])
 
-  const filteredPrayers = useMemo(() => {
-    if (!themeFilter) return favoritePrayers
-    return favoritePrayers.filter((item) => item.prayer.themes.includes(themeFilter))
-  }, [favoritePrayers, themeFilter])
-
   const filteredSongs = useMemo(() => {
     if (!themeFilter) return favoriteSongs
-    return favoriteSongs.filter((song) => song.themes.includes(themeFilter))
+    return favoriteSongs.filter(({ song }) => song.themes.includes(themeFilter))
   }, [favoriteSongs, themeFilter])
 
-  const isEmpty = items.length === 0 && favoriteSongs.length === 0
+  const filteredCount =
+    typeFilter === 'passages' ? filteredPassages.length : filteredSongs.length
+
+  const totalPages = Math.max(1, Math.ceil(filteredCount / FAVORITES_PAGE_SIZE))
+
+  useEffect(() => {
+    setPage(1)
+  }, [typeFilter, themeFilter])
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
+  const pageStart = (page - 1) * FAVORITES_PAGE_SIZE
+  const pagedPassages = filteredPassages.slice(
+    pageStart,
+    pageStart + FAVORITES_PAGE_SIZE,
+  )
+  const pagedSongs = filteredSongs.slice(
+    pageStart,
+    pageStart + FAVORITES_PAGE_SIZE,
+  )
+
+  const isEmpty = favoritePassages.length === 0 && favoriteSongs.length === 0
   const currentEmpty =
     (typeFilter === 'passages' && filteredPassages.length === 0) ||
-    (typeFilter === 'prayers' && filteredPrayers.length === 0) ||
     (typeFilter === 'songs' && filteredSongs.length === 0)
 
   function handleTypeChange(next: TypeFilter) {
     setTypeFilter(next)
     setThemeFilter(null)
+    setPage(1)
   }
 
   return (
@@ -127,13 +124,13 @@ export function FavoritesSection({
         favorites
       </h2>
       <p className="section-lead">
-        Passages, prayers, and songs you have marked with the halo.
+        Passages and songs you have marked with the halo. Favorite prayers live
+        under Prayer → favorites.
       </p>
 
       {isEmpty ? (
         <p className="favorites-empty">
-          Nothing saved yet. Tap the halo on a passage, prayer, or song to add it
-          here.
+          Nothing saved yet. Tap the halo on a passage or song to add it here.
         </p>
       ) : (
         <>
@@ -224,85 +221,66 @@ export function FavoritesSection({
               {typeFilter === 'passages' ? (
                 <BibleTranslationProvider>
                   <PassageTranslationBar className="passage-translation-bar passage-translation-bar--group" />
-                  <div className="passage-list">
-                    {filteredPassages.map(({ passage }) => (
+                  <PassageList itemCount={pagedPassages.length}>
+                    {pagedPassages.map(({ passage, favoritedAt }) => (
                       <PassageCard
                         key={passage.id}
                         passage={passage}
                         favoriteActive
                         onToggleFavorite={onToggleFavorite}
                         favoriteLabel="Remove from favorites"
+                        favoritedAt={favoritedAt}
                         showThemes
                         showWallpaper
                         onPray={onPray}
                       />
                     ))}
-                  </div>
+                  </PassageList>
                 </BibleTranslationProvider>
               ) : null}
 
-              {typeFilter === 'prayers' ? (
-                <div className="passage-list">
-                  {filteredPrayers.map(({ prayer }) => (
-                    <article key={prayer.id} className="passage-card passage-card--prayer">
-                      <div className="passage-card-header">
-                        <time
-                          className="prayer-date"
-                          dateTime={new Date(prayer.createdAt).toISOString()}
-                        >
-                          {formatPrayerDate(prayer.createdAt)}
-                        </time>
-                        <FavoriteButton
-                          active
-                          onToggle={() => onToggleFavorite(prayer.id)}
-                          label="Remove prayer from favorites"
-                        />
-                      </div>
-                      <p className="passage-text passage-text--prayer">{prayer.text}</p>
-                      {prayer.passageReference ? (
-                        <PrayerPassageLink
-                          passageId={prayer.passageId}
-                          passageReference={prayer.passageReference}
-                          onOpen={() => setPreviewPrayer(prayer)}
-                        />
-                      ) : null}
-                      {prayer.themes.length > 0 ? (
-                        <ul className="passage-themes" aria-label="Themes">
-                          {prayer.themes.map((theme) => (
-                            <li key={theme}>
-                              <span className="passage-theme-tag">{theme}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </article>
-                  ))}
-                </div>
-              ) : null}
-
               {typeFilter === 'songs' ? (
-                <div className="favorites-song-cards">
-                  {filteredSongs.map((song) => (
+                <PassageList
+                  itemCount={pagedSongs.length}
+                  className="favorites-song-cards"
+                  itemSelector=":scope > .favorite-song-card"
+                >
+                  {pagedSongs.map(({ song, favoritedAt }) => (
                     <FavoriteSongCard
                       key={song.id}
                       song={song}
                       onToggleFavorite={onToggleFavoriteSong}
+                      favoritedAt={favoritedAt}
                     />
                   ))}
-                </div>
+                </PassageList>
+              ) : null}
+
+              {totalPages > 1 ? (
+                <nav className="results-pagination" aria-label="Favorites pages">
+                  {Array.from({ length: totalPages }, (_, index) => {
+                    const pageNumber = index + 1
+                    return (
+                      <button
+                        key={pageNumber}
+                        type="button"
+                        className={`results-page-btn${page === pageNumber ? ' results-page-btn--active' : ''}`}
+                        aria-current={page === pageNumber ? 'page' : undefined}
+                        onClick={() => {
+                          setPage(pageNumber)
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                      >
+                        {pageNumber}
+                      </button>
+                    )
+                  })}
+                </nav>
               ) : null}
             </div>
           )}
         </>
       )}
-
-      {previewPrayer?.passageReference ? (
-        <PassagePreviewModal
-          passageId={previewPrayer.passageId}
-          passageReference={previewPrayer.passageReference}
-          onClose={() => setPreviewPrayer(null)}
-        />
-      ) : null}
     </section>
   )
 }

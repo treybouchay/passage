@@ -48,9 +48,23 @@ export function formatPrayerDate(timestamp: number): string {
   }).format(new Date(timestamp))
 }
 
+/** Same calendar formatting used for favorited-at dates. */
+export const formatFavoriteDate = formatPrayerDate
+
+export interface FavoriteEntry {
+  id: string
+  /** Epoch ms when the user favorited this item. Missing for legacy entries. */
+  favoritedAt?: number
+}
+
 export type FavoriteItem =
-  | { kind: 'passage'; passage: Passage }
-  | { kind: 'prayer'; prayer: SavedPrayer }
+  | { kind: 'passage'; passage: Passage; favoritedAt?: number }
+  | { kind: 'prayer'; prayer: SavedPrayer; favoritedAt?: number }
+
+export type FavoriteSongItem = {
+  song: PlaylistSong
+  favoritedAt?: number
+}
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -129,30 +143,127 @@ export function deletePrayer(id: string): SavedPrayer[] {
   return next
 }
 
+function favoritedAtFromActivities(
+  id: string,
+  kind: 'favorite-passage' | 'favorite-song',
+): number | undefined {
+  try {
+    const raw = localStorage.getItem('passage:activities')
+    if (!raw) return undefined
+    const activities = JSON.parse(raw) as Array<{
+      kind?: string
+      entityId?: string
+      at?: number
+    }>
+    if (!Array.isArray(activities)) return undefined
+    let latest: number | undefined
+    for (const item of activities) {
+      if (item.kind !== kind || item.entityId !== id) continue
+      if (typeof item.at !== 'number' || !Number.isFinite(item.at)) continue
+      if (latest === undefined || item.at > latest) latest = item.at
+    }
+    return latest
+  } catch {
+    return undefined
+  }
+}
+
+function resolveFavoritedAt(
+  id: string,
+  storedAt: unknown,
+  activityKind?: 'favorite-passage' | 'favorite-song',
+): number {
+  if (typeof storedAt === 'number' && Number.isFinite(storedAt)) return storedAt
+  if (activityKind) {
+    const fromActivity = favoritedAtFromActivities(id, activityKind)
+    if (fromActivity !== undefined) return fromActivity
+  }
+  // Legacy favorites had no timestamp — stamp once so the UI can show a date.
+  return Date.now()
+}
+
+function normalizeFavoriteEntries(
+  raw: unknown,
+  activityKind?: 'favorite-passage' | 'favorite-song',
+): FavoriteEntry[] {
+  if (!Array.isArray(raw)) return []
+
+  const entries: FavoriteEntry[] = []
+  for (const item of raw) {
+    if (typeof item === 'string' && item) {
+      entries.push({
+        id: item,
+        favoritedAt: resolveFavoritedAt(item, undefined, activityKind),
+      })
+      continue
+    }
+    if (
+      item &&
+      typeof item === 'object' &&
+      typeof (item as FavoriteEntry).id === 'string' &&
+      (item as FavoriteEntry).id
+    ) {
+      const id = (item as FavoriteEntry).id
+      entries.push({
+        id,
+        favoritedAt: resolveFavoritedAt(
+          id,
+          (item as FavoriteEntry).favoritedAt,
+          activityKind,
+        ),
+      })
+    }
+  }
+  return entries
+}
+
+function readFavoriteEntries(
+  key: string,
+  activityKind?: 'favorite-passage' | 'favorite-song',
+): FavoriteEntry[] {
+  const raw = readJson<unknown>(key, [])
+  const entries = normalizeFavoriteEntries(raw, activityKind)
+  // Persist upgraded shape so dates stick after activity backfill.
+  if (JSON.stringify(raw) !== JSON.stringify(entries)) {
+    writeJson(key, entries)
+  }
+  return entries
+}
+
+export function loadFavoriteEntries(): FavoriteEntry[] {
+  return readFavoriteEntries(FAVORITES_KEY, 'favorite-passage')
+}
+
+export function loadFavoriteSongEntries(): FavoriteEntry[] {
+  return readFavoriteEntries(FAVORITE_SONGS_KEY, 'favorite-song')
+}
+
 export function loadFavoriteIds(): string[] {
-  return readJson<string[]>(FAVORITES_KEY, [])
+  return loadFavoriteEntries().map((entry) => entry.id)
 }
 
 export function toggleFavoriteId(id: string): string[] {
-  const favorites = loadFavoriteIds()
-  const next = favorites.includes(id)
-    ? favorites.filter((f) => f !== id)
-    : [...favorites, id]
+  const favorites = loadFavoriteEntries()
+  const exists = favorites.some((entry) => entry.id === id)
+  const next = exists
+    ? favorites.filter((entry) => entry.id !== id)
+    : [...favorites, { id, favoritedAt: Date.now() }]
   writeJson(FAVORITES_KEY, next)
-  return next
+  return next.map((entry) => entry.id)
 }
 
 export function loadFavoriteSongIds(): string[] {
-  return readJson<string[]>(FAVORITE_SONGS_KEY, [])
+  return loadFavoriteSongEntries().map((entry) => entry.id)
 }
 
 export function toggleFavoriteSongId(id: string): string[] {
-  const favorites = loadFavoriteSongIds()
-  const next = favorites.includes(id)
-    ? favorites.filter((f) => f !== id)
-    : [...favorites, id]
+  const favorites = loadFavoriteSongEntries()
+  const exists = favorites.some((entry) => entry.id === id)
+  const next = exists
+    ? favorites.filter((entry) => entry.id !== id)
+    : [...favorites, { id, favoritedAt: Date.now() }]
   writeJson(FAVORITE_SONGS_KEY, next)
-  return next
+  return next.map((entry) => entry.id)
 }
 
 export function getPassageById(id: string): Passage | undefined {
@@ -163,11 +274,18 @@ export function getSongById(id: string): PlaylistSong | undefined {
   return playlistSongs.find((s) => s.id === id)
 }
 
-export function resolveFavoriteSongs(favoriteSongIds: string[]): PlaylistSong[] {
-  const songs: PlaylistSong[] = []
+export function resolveFavoriteSongs(
+  favoriteSongIds: string[],
+): FavoriteSongItem[] {
+  const favoritedAtById = new Map(
+    loadFavoriteSongEntries().map((entry) => [entry.id, entry.favoritedAt]),
+  )
+  const songs: FavoriteSongItem[] = []
   for (const id of favoriteSongIds) {
     const song = getSongById(id)
-    if (song) songs.push(song)
+    if (song) {
+      songs.push({ song, favoritedAt: favoritedAtById.get(id) })
+    }
   }
   return songs
 }
@@ -176,17 +294,21 @@ export function resolveFavorites(
   favoriteIds: string[],
   prayers: SavedPrayer[],
 ): FavoriteItem[] {
+  const favoritedAtById = new Map(
+    loadFavoriteEntries().map((entry) => [entry.id, entry.favoritedAt]),
+  )
   const items: FavoriteItem[] = []
 
   for (const id of favoriteIds) {
+    const favoritedAt = favoritedAtById.get(id)
     const passage = getPassageById(id)
     if (passage) {
-      items.push({ kind: 'passage', passage })
+      items.push({ kind: 'passage', passage, favoritedAt })
       continue
     }
     const prayer = prayers.find((p) => p.id === id)
     if (prayer) {
-      items.push({ kind: 'prayer', prayer })
+      items.push({ kind: 'prayer', prayer, favoritedAt })
     }
   }
 

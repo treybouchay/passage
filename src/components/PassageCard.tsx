@@ -3,6 +3,7 @@ import { PassageWallpaperTrigger } from './PassageWallpaperModal'
 import { PassageText } from './PassageText'
 import { OliveBranchIcon } from '../icons/OliveBranchIcon'
 import { canGenerateWallpaper } from '../lib/formatVerseLines'
+import { formatFavoriteDate } from '../lib/userContent'
 import type { Passage } from '../data/passages'
 
 interface PassageCardProps {
@@ -10,6 +11,8 @@ interface PassageCardProps {
   favoriteActive: boolean
   onToggleFavorite: (id: string) => void
   favoriteLabel?: string
+  favoritedAt?: number
+  focused?: boolean
   showThemes?: boolean
   showWallpaper?: boolean
   onPray?: (passage: Passage) => void
@@ -20,16 +23,32 @@ export function PassageCard({
   favoriteActive,
   onToggleFavorite,
   favoriteLabel,
+  favoritedAt,
+  focused = false,
   showThemes = false,
   showWallpaper = false,
   onPray,
 }: PassageCardProps) {
   const showWallpaperAction = showWallpaper && canGenerateWallpaper(passage.text)
   const showActions = Boolean(onPray) || showWallpaperAction
+  const showFavoritedAt =
+    typeof favoritedAt === 'number' && Number.isFinite(favoritedAt)
 
   return (
-    <article className="passage-card">
-      <div className="passage-card-header passage-card-header--end">
+    <article
+      className={`passage-card${focused ? ' passage-card--focused' : ''}`}
+    >
+      <div
+        className={`passage-card-header${showFavoritedAt ? '' : ' passage-card-header--end'}`}
+      >
+        {showFavoritedAt ? (
+          <time
+            className="prayer-date"
+            dateTime={new Date(favoritedAt).toISOString()}
+          >
+            favorited {formatFavoriteDate(favoritedAt)}
+          </time>
+        ) : null}
         <FavoriteButton
           active={favoriteActive}
           onToggle={() => onToggleFavorite(passage.id)}

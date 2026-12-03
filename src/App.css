@@ -861,8 +861,19 @@
 
 .passage-card {
   padding-left: 0.85rem;
-  border-left: 2px solid var(--accent);
-  animation: fadeUp 0.45s ease both;
+  border-left: 2px solid var(--sage);
+  /* Resting = not in focus. Scroll position (or keyboard focus) brings one forward. */
+  opacity: 0.45;
+  transition:
+    border-left-color 0.35s ease,
+    opacity 0.4s ease;
+  animation: passageEnter 0.45s ease both;
+}
+
+.passage-card--focused,
+.passage-card:focus-within {
+  opacity: 1;
+  border-left-color: var(--accent);
 }
 
 .passage-card-header {
@@ -883,13 +894,20 @@
 }
 
 .passage-card:nth-child(2) {
-  border-left-color: var(--sage);
   animation-delay: 0.08s;
 }
 
 .passage-card:nth-child(3) {
-  border-left-color: var(--sage-light);
   animation-delay: 0.16s;
+}
+
+@keyframes passageEnter {
+  from {
+    translate: 0 8px;
+  }
+  to {
+    translate: 0 0;
+  }
 }
 
 @keyframes fadeUp {
@@ -1071,11 +1089,13 @@
   display: block;
 }
 
+/* Idle: solid (not faded) ring. Favorited: ring + rays. */
 .halo-icon__ring {
-  stroke: var(--sage-light);
-  stroke-width: 1.5;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.55;
   stroke-linecap: round;
-  transition: stroke 0.2s, stroke-width 0.2s;
+  transition: stroke 0.2s ease, stroke-width 0.2s ease;
 }
 
 .halo-icon__rays {
@@ -2317,8 +2337,44 @@ a.prayer-secondary-btn:visited {
   white-space: pre-wrap;
 }
 
+/* Favorites prayers: match passage card proportions for consistent scroll focus. */
+.favorites-prayer-list {
+  gap: 2rem;
+}
+
+.favorites-prayer-list .passage-card--prayer .passage-text--prayer {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+  overflow: hidden;
+  /* Keep block rhythm close to passage text + short reflection */
+  max-height: calc(1.08rem * 1.75 * 7);
+  margin-bottom: 0.65rem;
+}
+
+.prayer-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.prayer-card-meta-themes {
+  margin: 0;
+}
+
+.prayer-card-meta-date {
+  flex: none;
+  margin: 0;
+}
+
 .passage-card--prayer .passage-themes {
   margin-top: 0.85rem;
+}
+
+.passage-card--prayer .prayer-card-meta .passage-themes {
+  margin-top: 0;
 }
 
 .prayer-card-actions {
@@ -2582,12 +2638,25 @@ a.prayer-secondary-btn:visited {
 
 .favorite-song-card {
   min-width: 0;
+  opacity: 0.45;
+  transition: opacity 0.4s ease;
+}
+
+.favorite-song-card--focused,
+.favorite-song-card:focus-within {
+  opacity: 1;
 }
 
 .favorite-song-card-top {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
+}
+
+.favorite-song-card-date {
+  margin: 0;
+  flex: none;
+  align-self: center;
 }
 
 .favorite-song-card-top .favorite-btn {
@@ -3010,6 +3079,85 @@ a.prayer-secondary-btn:visited {
 .wallpaper-save-btn {
   width: 100%;
   white-space: nowrap;
+}
+
+.wallpaper-related {
+  margin: 0 0 1rem;
+}
+
+.wallpaper-related-label {
+  margin: 0 0 0.55rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+  color: var(--text-muted);
+}
+
+.wallpaper-related-row {
+  display: flex;
+  gap: 0.55rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+  scrollbar-width: thin;
+}
+
+.wallpaper-related-thumb {
+  display: block;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.wallpaper-related-thumb:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.wallpaper-related-thumb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.wallpaper-related-thumb-art {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 4.6rem;
+  height: 7.4rem;
+  padding: 0.45rem 0.4rem 0.4rem;
+  text-align: left;
+}
+
+.wallpaper-related-thumb-verse {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  font-family: var(--font-display);
+  font-size: 0.42rem;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  overflow: hidden;
+}
+
+.wallpaper-related-thumb-ref {
+  margin-top: 0.35rem;
+  font-family: var(--font-body);
+  font-size: 0.38rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--wallpaper-reference, var(--accent));
+  line-height: 1.2;
 }
 
 .wallpaper-options {

@@ -3,7 +3,12 @@ import { createPortal } from 'react-dom'
 import type { Passage } from '../data/passages'
 import { downloadWallpaper, renderWallpaperPng } from '../lib/exportWallpaper'
 import { canGenerateWallpaper, formatVerseLines } from '../lib/formatVerseLines'
-import { getPassageColorScheme, type WallpaperColorStyle } from '../lib/passageColorScheme'
+import {
+  getPassageColorScheme,
+  type PassageColorScheme,
+  type WallpaperColorStyle,
+} from '../lib/passageColorScheme'
+import { suggestRelatedWallpapers } from '../lib/relatedWallpapers'
 import {
   DEFAULT_WALLPAPER_SPACING,
   type WallpaperSpacing,
@@ -51,19 +56,61 @@ function nonEmptyLines(lines: string[]): string[] {
   return lines.filter(Boolean)
 }
 
+function WallpaperRelatedThumb({
+  passage,
+  scheme,
+  onSelect,
+}: {
+  passage: Passage
+  scheme: PassageColorScheme
+  onSelect: (passage: Passage) => void
+}) {
+  const previewLines = useMemo(
+    () => formatVerseLines(passage.text).map((line) => line.text).slice(0, 5),
+    [passage.text],
+  )
+
+  return (
+    <button
+      type="button"
+      className="wallpaper-related-thumb"
+      onClick={() => onSelect(passage)}
+      aria-label={`Open wallpaper for ${passage.reference}`}
+    >
+      <span
+        className="wallpaper-related-thumb-art"
+        style={{
+          backgroundColor: scheme.background,
+          color: scheme.text,
+          ['--wallpaper-accent' as string]: scheme.accent,
+          ['--wallpaper-reference' as string]: scheme.reference,
+        }}
+      >
+        <span className="wallpaper-related-thumb-verse">
+          {previewLines.map((line, index) => (
+            <span key={`${index}-${line}`}>{line}</span>
+          ))}
+        </span>
+        <span className="wallpaper-related-thumb-ref">{passage.reference}</span>
+      </span>
+    </button>
+  )
+}
+
 interface PassageWallpaperModalProps {
   passage: Passage
   onClose: () => void
 }
 
 export function PassageWallpaperModal({
-  passage,
+  passage: initialPassage,
   onClose,
 }: PassageWallpaperModalProps) {
   const exportRef = useRef<HTMLDivElement>(null)
   const printExportRef = useRef<HTMLDivElement>(null)
+  const [passage, setPassage] = useState(initialPassage)
   const [translation, setTranslation] = useState<BibleTranslation>('niv')
-  const [scriptureText, setScriptureText] = useState(passage.text)
+  const [scriptureText, setScriptureText] = useState(initialPassage.text)
   const [translationLoading, setTranslationLoading] = useState(false)
   const autoLines = useMemo(
     () => formatVerseLines(scriptureText).map((line) => line.text),
@@ -87,12 +134,26 @@ export function PassageWallpaperModal({
   const previewLines = useMemo(() => textToLines(lineText), [lineText])
   const exportLines = useMemo(() => nonEmptyLines(previewLines), [previewLines])
   const printPrice = PRINT_PRICES_USD[printSize]
-  const layoutKey = `${translation}-${lineText}-${spacing.lineGap}-${spacing.referenceGap}-${spacing.logoGap}-${colorStyle}`
+  const layoutKey = `${passage.id}-${translation}-${lineText}-${spacing.lineGap}-${spacing.referenceGap}-${spacing.logoGap}-${colorStyle}`
+  const relatedPassages = useMemo(
+    () => suggestRelatedWallpapers(passage, 5),
+    [passage],
+  )
 
   useEffect(() => {
     if (tab !== 'framed') return
     checkOrdersApi().then(setApiReady)
   }, [tab])
+
+  function selectRelatedPassage(next: Passage) {
+    if (next.id === passage.id) return
+    setPassage(next)
+    setTranslation('niv')
+    setScriptureText(next.text)
+    applyAutoLayout(next.text)
+    setStatus(null)
+    setShowOrderForm(false)
+  }
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -346,6 +407,27 @@ export function PassageWallpaperModal({
               />
             )}
           </div>
+
+          {relatedPassages.length > 0 ? (
+            <div className="wallpaper-related">
+              <p className="wallpaper-related-label">related wallpapers</p>
+              <div
+                className="wallpaper-related-row"
+                role="list"
+                aria-label="Related wallpapers"
+              >
+                {relatedPassages.map((related) => (
+                  <div key={related.id} role="listitem">
+                    <WallpaperRelatedThumb
+                      passage={related}
+                      scheme={scheme}
+                      onSelect={selectRelatedPassage}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           <div className="wallpaper-options">
             {tab === 'framed' ? (

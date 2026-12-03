@@ -5,6 +5,7 @@ import { FavoritesSection } from './components/FavoritesSection'
 import { Logo } from './components/Logo'
 import { MusicSection } from './components/MusicSection'
 import { PassageCard } from './components/PassageCard'
+import { PassageList } from './components/PassageList'
 import { PassageTranslationBar } from './components/PassageTranslationBar'
 import { PrayerHandsLoader } from './components/PrayerHandsLoader'
 import { PrayerSection } from './components/PrayerSection'
@@ -314,7 +315,7 @@ function App() {
                 <BibleTranslationProvider>
                   <PassageTranslationBar className="passage-translation-bar" />
 
-                  <div className="passage-list">
+                  <PassageList itemCount={pagedResults.length}>
                     {pagedResults.map((passage) => (
                       <PassageCard
                         key={passage.id}
@@ -324,7 +325,7 @@ function App() {
                         onPray={handlePrayFromPassage}
                       />
                     ))}
-                  </div>
+                  </PassageList>
                 </BibleTranslationProvider>
 
                 {totalResultPages > 1 ? (

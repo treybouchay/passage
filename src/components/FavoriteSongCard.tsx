@@ -3,24 +3,33 @@ import {
   getSongBlurb,
   type PlaylistSong,
 } from '../data/songs'
+import { formatFavoriteDate } from '../lib/userContent'
 import { FavoriteButton } from './FavoriteButton'
 import { SongLink } from './SongLink'
 
 interface FavoriteSongCardProps {
   song: PlaylistSong
   onToggleFavorite: (id: string) => void
+  favoritedAt?: number
+  focused?: boolean
 }
 
 export function FavoriteSongCard({
   song,
   onToggleFavorite,
+  favoritedAt,
+  focused = false,
 }: FavoriteSongCardProps) {
   const songBlurb = getSongBlurb(song)
   const artistBlurb = getSongArtistBlurb(song)
   const themes = song.themes.filter(Boolean)
+  const showFavoritedAt =
+    typeof favoritedAt === 'number' && Number.isFinite(favoritedAt)
 
   return (
-    <article className="favorite-song-card">
+    <article
+      className={`favorite-song-card${focused ? ' favorite-song-card--focused' : ''}`}
+    >
       <div className="favorite-song-card-top">
         <SongLink
           song={song}
@@ -42,6 +51,14 @@ export function FavoriteSongCard({
             {theme}
           </span>
         ))}
+        {showFavoritedAt ? (
+          <time
+            className="prayer-date favorite-song-card-date"
+            dateTime={new Date(favoritedAt).toISOString()}
+          >
+            favorited {formatFavoriteDate(favoritedAt)}
+          </time>
+        ) : null}
       </div>
 
       <div className="favorite-song-card-blurbs">
