@@ -1853,7 +1853,7 @@
     ],
     "spotifyTrackId": "4ZzSdItE217uwFoXa291YW",
     "spotifyUrl": "https://open.spotify.com/track/4ZzSdItE217uwFoXa291YW",
-    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e026531af509721a8801b2beeb5",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e02a322a82da21c779c7d1a5636",
     "addedAt": "2026-09-06T02:48:04.000Z"
   },
   {
@@ -2389,5 +2389,21 @@
     "spotifyUrl": "https://open.spotify.com/track/6dqWurjjEYWr636tNqszZ3",
     "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e022f63a265c5ca374be63f5783",
     "addedAt": "2026-12-03T14:25:29.585Z"
+  },
+  {
+    "id": "exile-holy-house-kai-malachi",
+    "title": "Exile (Holy House)",
+    "artists": "Kai Malachi",
+    "genre": "Indie",
+    "themes": [],
+    "keywords": [
+      "exile",
+      "holy",
+      "house"
+    ],
+    "spotifyTrackId": "6wfOUGO2u2xTAdz3Fh3BwZ",
+    "spotifyUrl": "https://open.spotify.com/track/6wfOUGO2u2xTAdz3Fh3BwZ",
+    "albumArtUrl": "https://i.scdn.co/image/ab67616d00001e02127512647739da0c3f79a62d",
+    "addedAt": "2026-12-04T12:51:43.861Z"
   }
 ]
