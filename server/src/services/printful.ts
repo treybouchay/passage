@@ -1,4 +1,4 @@
-import { access, readFile } from 'node:fs/promises'
+import { access } from 'node:fs/promises'
 import { join } from 'node:path'
 import { config, isPrintfulConfigured, PRINTFUL_VARIANTS } from '../config.js'
 import type { Order, PrintDesign, ShippingAddress } from '../types.js'
@@ -18,11 +18,14 @@ function resolveVariantId(design: PrintDesign): number | null {
   return PRINTFUL_VARIANTS[design.printSize][design.frameStyle]
 }
 
-function printfulErrorMessage(data: {
-  error?: { message: string } | string
-  result?: unknown
-  code?: number
-}, fallback: string): string {
+function printfulErrorMessage(
+  data: {
+    error?: { message: string } | string
+    result?: unknown
+    code?: number
+  },
+  fallback: string,
+): string {
   if (typeof data.error === 'string' && data.error.trim()) return data.error
   if (data.error && typeof data.error === 'object' && data.error.message) {
     return data.error.message
@@ -31,37 +34,9 @@ function printfulErrorMessage(data: {
   return fallback
 }
 
-async function uploadFileToPrintful(imagePath: string): Promise<string> {
-  await access(imagePath)
-  const buffer = await readFile(imagePath)
-  const form = new FormData()
-  form.append(
-    'file',
-    new File([buffer], 'passage-print.png', { type: 'image/png' }),
-  )
-
-  const response = await fetch(`${PRINTFUL_API}/files`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${config.printfulApiKey}`,
-    },
-    body: form,
-  })
-
-  const data = (await response.json()) as {
-    code: number
-    result?: { id: number } | string
-    error?: { message: string } | string
-  }
-
-  const fileId =
-    data.result && typeof data.result === 'object' ? data.result.id : undefined
-
-  if (!response.ok || data.code !== 200 || !fileId) {
-    throw new Error(printfulErrorMessage(data, 'Printful file upload failed'))
-  }
-
-  return String(fileId)
+function publicDesignImageUrl(designId: string): string {
+  const base = config.clientOrigin.replace(/\/$/, '')
+  return `${base}/api/designs/${designId}/image`
 }
 
 export async function submitPrintfulOrder(
@@ -81,19 +56,15 @@ export async function submitPrintfulOrder(
   }
 
   const imagePath = join(config.uploadsDir, design.imageFilename)
-  let fileId: string
   try {
-    fileId = await uploadFileToPrintful(imagePath)
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Printful file upload failed'
-    if (message.includes('ENOENT') || message.includes('no such file')) {
-      throw new Error('Print design image missing on server (ephemeral disk cleared)')
-    }
-    throw error instanceof Error ? error : new Error(message)
+    await access(imagePath)
+  } catch {
+    throw new Error('Print design image missing on server (ephemeral disk cleared)')
   }
 
   // Draft by default so smoke tests do not charge Printful. Set PRINTFUL_AUTO_CONFIRM=true to submit.
   const autoConfirm = process.env.PRINTFUL_AUTO_CONFIRM === 'true'
+  const fileUrl = publicDesignImageUrl(design.id)
 
   const body = {
     confirm: autoConfirm,
@@ -102,7 +73,12 @@ export async function submitPrintfulOrder(
       {
         variant_id: variantId,
         quantity: 1,
-        files: [{ type: 'default', id: Number(fileId) }],
+        files: [
+          {
+            type: 'default',
+            url: fileUrl,
+          },
+        ],
       },
     ],
   }

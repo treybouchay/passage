@@ -78,3 +78,20 @@ designsRouter.get('/:id', async (req, res) => {
     createdAt: design.createdAt,
   })
 })
+
+/** Public PNG for Printful to fetch when creating an order. */
+designsRouter.get('/:id/image', async (req, res) => {
+  const { getDesign } = await import('../store.js')
+  const design = await getDesign(req.params.id)
+  if (!design) {
+    res.status(404).json({ error: 'Design not found' })
+    return
+  }
+
+  const imagePath = join(config.uploadsDir, design.imageFilename)
+  res.sendFile(imagePath, (error) => {
+    if (error && !res.headersSent) {
+      res.status(404).json({ error: 'Design image not found' })
+    }
+  })
+})
