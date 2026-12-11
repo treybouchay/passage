@@ -1,8 +1,15 @@
 # DigitalOcean App Platform — Passage (mypassage.io)
-# Import: DO Control Panel → Apps → Create → GitHub → passage → Edit spec → paste / upload
-# Or: doctl apps create --spec .do/app.yaml
+# Paste into: Apps → passage-app → Settings → App Spec → Edit
+#
+# Note: App Platform no longer supports persistent volume mounts in the app
+# spec. Print designs are stored on the API container filesystem (ephemeral
+# across redeploys). Use Spaces later if you need durable uploads.
 
-name: passage
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED
+
+name: passage-app
 region: tor1
 
 domains:
@@ -11,22 +18,27 @@ domains:
   - domain: www.mypassage.io
     type: ALIAS
 
-# One domain: static app at /, API at /api (no separate api subdomain needed).
+features:
+  - buildpack-stack=ubuntu-22
+
+# /api → Node service, everything else → static site
 ingress:
   rules:
     - component:
         name: api
+        # Keep /api in the path — Express mounts routes at /api/*
+        preserve_path_prefix: true
       match:
         path:
           prefix: /api
     - component:
-        name: web
+        name: passage
       match:
         path:
           prefix: /
 
 static_sites:
-  - name: web
+  - name: passage
     github:
       repo: treybouchay/passage
       branch: main
@@ -37,6 +49,7 @@ static_sites:
     envs:
       - key: VITE_API_URL
         value: ""
+        scope: BUILD_TIME
 
 services:
   - name: api
@@ -56,15 +69,10 @@ services:
     envs:
       - key: NODE_ENV
         value: production
+        scope: RUN_TIME
       - key: CLIENT_ORIGIN
         value: https://mypassage.io
+        scope: RUN_TIME
       - key: DATA_DIR
-        value: /data
-    mounts:
-      - path: /data
-        volume: passage-data
-
-volumes:
-  - name: passage-data
-    region: tor1
-    size_gigabytes: 1
+        value: /tmp/passage-data
+        scope: RUN_TIME

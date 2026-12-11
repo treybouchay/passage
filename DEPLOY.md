@@ -9,6 +9,8 @@ Passage runs as **two App Platform components** behind one domain:
 
 Stripe and Printful stay in **mock mode** until you add keys (no code changes needed).
 
+**Storage note:** App Platform no longer supports persistent volume mounts in the app spec. Print design uploads use ephemeral disk (`DATA_DIR=/tmp/passage-data`) and can be cleared on redeploy. Add Spaces later if you need durable files.
+
 ---
 
 ## 1. Create the app on DigitalOcean
@@ -39,7 +41,7 @@ In **Apps → passage → api → Settings → Environment variables**:
 | Variable | Required now | Value |
 |----------|----------------|-------|
 | `CLIENT_ORIGIN` | Yes | `https://mypassage.io` |
-| `DATA_DIR` | Yes | `/data` (matches volume mount in spec) |
+| `DATA_DIR` | Yes | `/tmp/passage-data` (ephemeral; see storage note above) |
 | `NODE_ENV` | Yes | `production` |
 | `TICKETMASTER_API_KEY` | Yes (for concerts) | Free key from [Ticketmaster developers](https://developer.ticketmaster.com/products-and-docs/apis/getting-started/) |
 | `STRIPE_SECRET_KEY` | Later | Live/test secret when enabling payments |
@@ -117,7 +119,8 @@ Manual redeploy: App → **Actions** → **Force rebuild and deploy**.
 
 | Issue | Fix |
 |-------|-----|
-| API 404 on `/api/*` | Check **ingress** rules: `/api` → `api`, `/` → `web` |
+| API 404 on `/api/*` (or `Cannot GET /health`) | Ingress must use `preserve_path_prefix: true` on the api rule so `/api` is not stripped |
+| Double-prefix works (`/api/api/health` OK, `/api/health` 404) | Same fix — path prefix was stripped |
 | CORS errors | `CLIENT_ORIGIN` must exactly match `https://mypassage.io` |
 | Print designs lost after redeploy | Confirm volume mounted at `/data` and `DATA_DIR=/data` |
 | Stripe webhook fails | URL must be public HTTPS; use raw body route (already configured) |

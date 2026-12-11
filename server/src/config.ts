@@ -35,11 +35,11 @@ export const PRINT_PRICES_USD: Record<PrintSize, number> = {
 
 /**
  * Printful catalog variant IDs for Enhanced Matte Paper Framed Poster (in).
- * Set these from your Printful dashboard / catalog API.
+ * Product 2 — oak maps to Printful "Red Oak".
  */
 export const PRINTFUL_VARIANTS: Record<PrintSize, Record<FrameStyle, number | null>> = {
-  '8x10': { black: null, white: null, oak: null },
-  '11x14': { black: null, white: null, oak: null },
+  '8x10': { black: 4651, white: 10754, oak: 15021 },
+  '11x14': { black: 14292, white: 14293, oak: 15023 },
 }
 
 export function isStripeConfigured(): boolean {
