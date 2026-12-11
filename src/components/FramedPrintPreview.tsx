@@ -1,6 +1,7 @@
 import type { PassageColorScheme, WallpaperColorStyle } from '../lib/passageColorScheme'
 import {
   FRAME_STYLES,
+  getFramedPreviewBorderPx,
   getFramedPreviewScale,
   PRINT_SIZES,
   type FrameStyle,
@@ -21,6 +22,7 @@ interface FramedPrintPreviewProps {
   showCaption?: boolean
 }
 
+/** Preview of Printful Enhanced Matte Paper Framed Poster (no mat, ~0.75″ frame). */
 export function FramedPrintPreview({
   reference,
   lines,
@@ -35,12 +37,11 @@ export function FramedPrintPreview({
   const { width, height, label } = PRINT_SIZES[printSize]
   const frame = FRAME_STYLES[frameStyle]
   const artScale = getFramedPreviewScale(printSize)
-  const frameBorder = 9
-  const matPadding = 12
+  const frameBorder = getFramedPreviewBorderPx(printSize)
   const previewArtWidth = Math.round(width * artScale)
   const previewArtHeight = Math.round(height * artScale)
-  const previewWidth = previewArtWidth + matPadding * 2 + frameBorder * 2
-  const previewHeight = previewArtHeight + matPadding * 2 + frameBorder * 2
+  const previewWidth = previewArtWidth + frameBorder * 2
+  const previewHeight = previewArtHeight + frameBorder * 2
 
   return (
     <div className="framed-print-preview" aria-label={`Framed print preview, ${label}`}>
@@ -51,42 +52,40 @@ export function FramedPrintPreview({
             width: `${previewWidth}px`,
             height: `${previewHeight}px`,
             padding: `${frameBorder}px`,
-            background: `linear-gradient(145deg, ${frame.highlight}, ${frame.surface} 55%, ${frame.shadow})`,
+            background: `linear-gradient(145deg, ${frame.highlight}, ${frame.surface} 45%, ${frame.shadow})`,
           }}
         >
-          <div className="framed-print-mat">
+          <div
+            className="framed-print-art"
+            style={{
+              width: `${previewArtWidth}px`,
+              height: `${previewArtHeight}px`,
+            }}
+          >
             <div
-              className="framed-print-art"
+              className="framed-print-art-inner"
               style={{
-                width: `${previewArtWidth}px`,
-                height: `${previewArtHeight}px`,
+                width: `${width}px`,
+                height: `${height}px`,
+                transform: `scale(${artScale})`,
               }}
             >
-              <div
-                className="framed-print-art-inner"
-                style={{
-                  width: `${width}px`,
-                  height: `${height}px`,
-                  transform: `scale(${artScale})`,
-                }}
-              >
-                <PassageWallpaper
-                  key={layoutKey}
-                  reference={reference}
-                  lines={lines}
-                  printSize={printSize}
-                  scheme={scheme}
-                  spacing={spacing}
-                  colorStyle={colorStyle}
-                />
-              </div>
+              <PassageWallpaper
+                key={layoutKey}
+                reference={reference}
+                lines={lines}
+                printSize={printSize}
+                scheme={scheme}
+                spacing={spacing}
+                colorStyle={colorStyle}
+              />
             </div>
           </div>
         </div>
       </div>
       {showCaption ? (
         <p className="framed-print-caption">
-          {label} · {frame.label} frame
+          {label} · {frame.label} frame · as fulfilled
         </p>
       ) : null}
     </div>
