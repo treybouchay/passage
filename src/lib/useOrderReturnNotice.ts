@@ -23,7 +23,12 @@ export function useOrderReturnNotice(): string | null {
           if (order.status === 'submitted' || order.status === 'paid') {
             setMessage('thank you — your print order is confirmed.')
           } else if (order.status === 'failed') {
-            setMessage('payment received but fulfillment failed — we will follow up.')
+            const detail = order.error?.trim()
+            setMessage(
+              detail
+                ? `payment received but fulfillment failed — ${detail}`
+                : 'payment received but fulfillment failed — we will follow up.',
+            )
           } else {
             setMessage('thank you — your order is processing.')
           }

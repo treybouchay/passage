@@ -40,7 +40,12 @@ export async function stripeWebhookHandler(req: Request, res: Response): Promise
           typeof session.payment_intent === 'string' ? session.payment_intent : undefined
         order.updatedAt = Date.now()
         await upsertOrder(order)
-        await fulfillPaidOrder(order.id)
+        try {
+          await fulfillPaidOrder(order.id)
+        } catch (error) {
+          // Payment is already captured — do not 500 or Stripe will retry forever.
+          console.error('[stripe webhook] fulfillment failed', order.id, error)
+        }
       }
     }
 

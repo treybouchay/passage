@@ -37,7 +37,7 @@ const EMPTY_SHIPPING: ShippingAddress = {
   city: '',
   state: '',
   postalCode: '',
-  country: 'US',
+  country: 'CA',
 }
 
 function linesToText(lines: string[]): string {
@@ -583,6 +583,7 @@ export function PassageWallpaperModal({
                       value={shipping.state}
                       onChange={(e) => updateShipping('state', e.target.value)}
                       autoComplete="address-level1"
+                      placeholder="ON"
                     />
                   </label>
                   <label className="wallpaper-order-field">
@@ -595,6 +596,16 @@ export function PassageWallpaperModal({
                     />
                   </label>
                 </div>
+                <label className="wallpaper-order-field">
+                  <span>country</span>
+                  <input
+                    type="text"
+                    value={shipping.country}
+                    onChange={(e) => updateShipping('country', e.target.value)}
+                    autoComplete="country"
+                    placeholder="CA"
+                  />
+                </label>
               </div>
             </div>
           ) : null}

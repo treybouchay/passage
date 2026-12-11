@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { config, isPrintfulConfigured, PRINTFUL_VARIANTS } from '../config.js'
 import type { Order, PrintDesign, ShippingAddress } from '../types.js'
@@ -10,21 +10,34 @@ interface PrintfulCreateOrderResponse {
   result?: {
     id: number
     status: string
-  }
-  error?: { message: string }
+  } | string
+  error?: { message: string } | string
 }
 
 function resolveVariantId(design: PrintDesign): number | null {
   return PRINTFUL_VARIANTS[design.printSize][design.frameStyle]
 }
 
+function printfulErrorMessage(data: {
+  error?: { message: string } | string
+  result?: unknown
+  code?: number
+}, fallback: string): string {
+  if (typeof data.error === 'string' && data.error.trim()) return data.error
+  if (data.error && typeof data.error === 'object' && data.error.message) {
+    return data.error.message
+  }
+  if (typeof data.result === 'string' && data.result.trim()) return data.result
+  return fallback
+}
+
 async function uploadFileToPrintful(imagePath: string): Promise<string> {
+  await access(imagePath)
   const buffer = await readFile(imagePath)
   const form = new FormData()
   form.append(
     'file',
-    new Blob([buffer], { type: 'image/png' }),
-    'passage-print.png',
+    new File([buffer], 'passage-print.png', { type: 'image/png' }),
   )
 
   const response = await fetch(`${PRINTFUL_API}/files`, {
@@ -37,15 +50,18 @@ async function uploadFileToPrintful(imagePath: string): Promise<string> {
 
   const data = (await response.json()) as {
     code: number
-    result?: { id: number }
-    error?: { message: string }
+    result?: { id: number } | string
+    error?: { message: string } | string
   }
 
-  if (!response.ok || data.code !== 200 || !data.result?.id) {
-    throw new Error(data.error?.message ?? 'Printful file upload failed')
+  const fileId =
+    data.result && typeof data.result === 'object' ? data.result.id : undefined
+
+  if (!response.ok || data.code !== 200 || !fileId) {
+    throw new Error(printfulErrorMessage(data, 'Printful file upload failed'))
   }
 
-  return String(data.result.id)
+  return String(fileId)
 }
 
 export async function submitPrintfulOrder(
@@ -65,15 +81,28 @@ export async function submitPrintfulOrder(
   }
 
   const imagePath = join(config.uploadsDir, design.imageFilename)
-  const fileId = await uploadFileToPrintful(imagePath)
+  let fileId: string
+  try {
+    fileId = await uploadFileToPrintful(imagePath)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Printful file upload failed'
+    if (message.includes('ENOENT') || message.includes('no such file')) {
+      throw new Error('Print design image missing on server (ephemeral disk cleared)')
+    }
+    throw error instanceof Error ? error : new Error(message)
+  }
+
+  // Draft by default so smoke tests do not charge Printful. Set PRINTFUL_AUTO_CONFIRM=true to submit.
+  const autoConfirm = process.env.PRINTFUL_AUTO_CONFIRM === 'true'
 
   const body = {
+    confirm: autoConfirm,
     recipient: mapShipping(order.shipping, order.email),
     items: [
       {
         variant_id: variantId,
         quantity: 1,
-        files: [{ type: 'default', id: fileId }],
+        files: [{ type: 'default', id: Number(fileId) }],
       },
     ],
   }
@@ -88,22 +117,37 @@ export async function submitPrintfulOrder(
   })
 
   const data = (await response.json()) as PrintfulCreateOrderResponse
-  if (!response.ok || data.code !== 200 || !data.result?.id) {
-    throw new Error(data.error?.message ?? 'Printful order creation failed')
+  const orderId =
+    data.result && typeof data.result === 'object' ? data.result.id : undefined
+
+  if (!response.ok || data.code !== 200 || !orderId) {
+    throw new Error(printfulErrorMessage(data, 'Printful order creation failed'))
   }
 
-  return { printfulOrderId: String(data.result.id) }
+  return { printfulOrderId: String(orderId) }
 }
 
 function mapShipping(shipping: ShippingAddress, email: string) {
+  const country = normalizeCountryCode(shipping.country)
+  const state = shipping.state.trim().toUpperCase()
   return {
     name: shipping.name,
     address1: shipping.line1,
     address2: shipping.line2 ?? '',
     city: shipping.city,
-    state_code: shipping.state,
-    country_code: shipping.country,
+    state_code: state,
+    country_code: country,
     zip: shipping.postalCode,
     email,
   }
+}
+
+function normalizeCountryCode(country: string): string {
+  const raw = country.trim()
+  if (!raw) return 'US'
+  if (raw.length === 2) return raw.toUpperCase()
+  const lower = raw.toLowerCase()
+  if (lower === 'united states' || lower === 'usa') return 'US'
+  if (lower === 'canada') return 'CA'
+  return raw.slice(0, 2).toUpperCase()
 }

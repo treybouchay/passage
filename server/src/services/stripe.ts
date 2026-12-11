@@ -45,6 +45,11 @@ export async function createCheckoutSession(
     metadata: {
       orderId: params.orderId,
     },
+    payment_intent_data: {
+      metadata: {
+        orderId: params.orderId,
+      },
+    },
     success_url: params.successUrl,
     cancel_url: params.cancelUrl,
   })
