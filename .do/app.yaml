@@ -50,6 +50,9 @@ static_sites:
       - key: VITE_API_URL
         value: ""
         scope: BUILD_TIME
+      - key: VITE_GA_MEASUREMENT_ID
+        value: G-JNX6D41XB2
+        scope: BUILD_TIME
 
 services:
   - name: api
