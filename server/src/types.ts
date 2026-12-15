@@ -1,7 +1,7 @@
 export type PrintSize = '8x10' | '11x14'
 export type FrameStyle = 'black' | 'white' | 'oak'
 export type WallpaperColorStyle = 'passage' | 'mono'
-export type BibleTranslation = 'web' | 'kjv' | 'asv'
+export type BibleTranslation = 'web' | 'bbe' | 'kjv' | 'asv'
 
 export interface WallpaperSpacing {
   lineGap: number

@@ -1,16 +1,17 @@
 /** Public-domain translations only (NIV removed — copyrighted). */
-export type BibleTranslation = 'web' | 'kjv' | 'asv'
+export type BibleTranslation = 'web' | 'bbe' | 'kjv' | 'asv'
 
 export const BIBLE_TRANSLATIONS: Record<
   BibleTranslation,
   { label: string; title: string; apiCode: string }
 > = {
   web: { label: 'WEB', title: 'World English Bible', apiCode: 'web' },
+  bbe: { label: 'BBE', title: 'Bible in Basic English', apiCode: 'bbe' },
   kjv: { label: 'KJV', title: 'King James Version', apiCode: 'kjv' },
   asv: { label: 'ASV', title: 'American Standard Version', apiCode: 'asv' },
 }
 
-export const BIBLE_TRANSLATION_ORDER: BibleTranslation[] = ['web', 'kjv', 'asv']
+export const BIBLE_TRANSLATION_ORDER: BibleTranslation[] = ['web', 'bbe', 'kjv', 'asv']
 
 /** Modern public-domain default (closest free stand-in for NIV-style readability). */
 export const DEFAULT_BIBLE_TRANSLATION: BibleTranslation = 'web'
