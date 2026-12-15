@@ -9,13 +9,13 @@ export type WallpaperColorStyle = 'passage' | 'mono'
 
 export const WALLPAPER_COLOR_SCHEMES: Record<WallpaperColorStyle, PassageColorScheme> = {
   passage: {
-    background: '#F5F0E6',
+    background: '#FFFEFB',
     text: '#2E4036',
     accent: '#396D54',
     reference: '#396D54',
   },
   mono: {
-    background: '#F5F0E6',
+    background: '#FFFEFB',
     text: '#000000',
     accent: '#000000',
     reference: '#000000',

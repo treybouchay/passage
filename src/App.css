@@ -336,10 +336,10 @@
 }
 
 .logo-text {
-  font-family: var(--font-body);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   text-transform: lowercase;
   line-height: 1;
   color: var(--accent);
@@ -863,7 +863,7 @@
   padding-left: 0.85rem;
   border-left: 2px solid var(--sage);
   /* Resting = not in focus. Scroll position (or keyboard focus) brings one forward. */
-  opacity: var(--scroll-focus-dim, 0.34);
+  opacity: var(--scroll-focus-dim, 0.22);
   transition:
     border-left-color 0.35s ease,
     opacity 0.4s ease;
@@ -2638,7 +2638,7 @@ a.prayer-secondary-btn:visited {
 
 .favorite-song-card {
   min-width: 0;
-  opacity: var(--scroll-focus-dim, 0.34);
+  opacity: var(--scroll-focus-dim, 0.22);
   transition: opacity 0.4s ease;
 }
 
