@@ -1,15 +1,17 @@
-export type BibleTranslation = 'niv' | 'kjv' | 'asv'
+/** Public-domain translations only (NIV removed — copyrighted). */
+export type BibleTranslation = 'kjv' | 'asv'
 
 export const BIBLE_TRANSLATIONS: Record<
   BibleTranslation,
-  { label: string; title: string; apiCode: string | null }
+  { label: string; title: string; apiCode: string }
 > = {
-  niv: { label: 'NIV', title: 'New International Version', apiCode: null },
   kjv: { label: 'KJV', title: 'King James Version', apiCode: 'kjv' },
   asv: { label: 'ASV', title: 'American Standard Version', apiCode: 'asv' },
 }
 
-export const BIBLE_TRANSLATION_ORDER: BibleTranslation[] = ['niv', 'kjv', 'asv']
+export const BIBLE_TRANSLATION_ORDER: BibleTranslation[] = ['kjv', 'asv']
+
+export const DEFAULT_BIBLE_TRANSLATION: BibleTranslation = 'kjv'
 
 export function referenceForBibleApi(reference: string): string {
   return reference.replace(/\u2013|\u2014/g, '-').trim()
@@ -27,10 +29,6 @@ export async function fetchBibleTranslation(
   translation: BibleTranslation,
 ): Promise<string> {
   const { apiCode } = BIBLE_TRANSLATIONS[translation]
-  if (!apiCode) {
-    throw new Error('Translation is bundled locally')
-  }
-
   const query = encodeURIComponent(referenceForBibleApi(reference))
   const response = await fetch(`https://bible-api.com/${query}?translation=${apiCode}`)
 

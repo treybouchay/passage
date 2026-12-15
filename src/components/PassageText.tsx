@@ -9,19 +9,13 @@ interface PassageTextProps {
 
 export function PassageText({ passage, className = 'passage-text' }: PassageTextProps) {
   const { translation, getDisplayText } = useBibleTranslation()
-  const [text, setText] = useState(passage.text)
-  const [loading, setLoading] = useState(false)
+  const [text, setText] = useState('')
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let cancelled = false
-
-    if (translation === 'niv') {
-      setText(passage.text)
-      setLoading(false)
-      return
-    }
-
     setLoading(true)
+
     getDisplayText(passage)
       .then((nextText) => {
         if (!cancelled) {
@@ -30,7 +24,7 @@ export function PassageText({ passage, className = 'passage-text' }: PassageText
       })
       .catch(() => {
         if (!cancelled) {
-          setText(passage.text)
+          setText('Unable to load this translation right now.')
         }
       })
       .finally(() => {
@@ -46,7 +40,7 @@ export function PassageText({ passage, className = 'passage-text' }: PassageText
 
   return (
     <blockquote className={`${className}${loading ? ' passage-text--loading' : ''}`}>
-      {text}
+      {loading && !text ? '…' : text}
     </blockquote>
   )
 }

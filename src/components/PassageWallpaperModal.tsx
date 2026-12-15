@@ -12,6 +12,7 @@ import {
 import { BibleTranslationTabs } from './BibleTranslationTabs'
 import {
   BIBLE_TRANSLATIONS,
+  DEFAULT_BIBLE_TRANSLATION,
   fetchBibleTranslation,
   type BibleTranslation,
 } from '../lib/bibleTranslations'
@@ -65,9 +66,9 @@ export function PassageWallpaperModal({
   const printExportRef = useRef<HTMLDivElement>(null)
   const batchExportRef = useRef<HTMLDivElement>(null)
   const [passage, setPassage] = useState(initialPassage)
-  const [translation, setTranslation] = useState<BibleTranslation>('niv')
-  const [scriptureText, setScriptureText] = useState(initialPassage.text)
-  const [translationLoading, setTranslationLoading] = useState(false)
+  const [translation, setTranslation] = useState<BibleTranslation>(DEFAULT_BIBLE_TRANSLATION)
+  const [scriptureText, setScriptureText] = useState('')
+  const [translationLoading, setTranslationLoading] = useState(true)
   const autoLines = useMemo(
     () => formatVerseLines(scriptureText).map((line) => line.text),
     [scriptureText],
@@ -110,12 +111,36 @@ export function PassageWallpaperModal({
   function selectRelatedPassage(next: Passage) {
     if (next.id === passage.id) return
     setPassage(next)
-    setTranslation('niv')
-    setScriptureText(next.text)
-    applyAutoLayout(next.text)
+    setTranslation(DEFAULT_BIBLE_TRANSLATION)
+    setScriptureText('')
     setStatus(null)
     setShowOrderForm(false)
   }
+
+  useEffect(() => {
+    let cancelled = false
+    setTranslationLoading(true)
+    setStatus(null)
+
+    fetchBibleTranslation(passage.reference, translation)
+      .then((text) => {
+        if (cancelled) return
+        setScriptureText(text)
+        applyAutoLayout(text)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setScriptureText('')
+        setStatus(`could not load ${BIBLE_TRANSLATIONS[translation].label}`)
+      })
+      .finally(() => {
+        if (!cancelled) setTranslationLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [passage.id, passage.reference, translation])
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -143,31 +168,9 @@ export function PassageWallpaperModal({
     setSpacing(DEFAULT_WALLPAPER_SPACING)
   }
 
-  async function handleTranslationChange(next: BibleTranslation) {
+  function handleTranslationChange(next: BibleTranslation) {
     if (next === translation || translationLoading) return
-
     setTranslation(next)
-    setStatus(null)
-
-    if (next === 'niv') {
-      setScriptureText(passage.text)
-      applyAutoLayout(passage.text)
-      return
-    }
-
-    setTranslationLoading(true)
-    try {
-      const text = await fetchBibleTranslation(passage.reference, next)
-      setScriptureText(text)
-      applyAutoLayout(text)
-    } catch {
-      setTranslation('niv')
-      setScriptureText(passage.text)
-      applyAutoLayout(passage.text)
-      setStatus(`could not load ${BIBLE_TRANSLATIONS[next].label} — showing NIV`)
-    } finally {
-      setTranslationLoading(false)
-    }
   }
 
   function handleResetLayout() {

@@ -8,7 +8,11 @@ import {
   type ReactNode,
 } from 'react'
 import type { Passage } from '../data/passages'
-import { fetchBibleTranslation, type BibleTranslation } from './bibleTranslations'
+import {
+  DEFAULT_BIBLE_TRANSLATION,
+  fetchBibleTranslation,
+  type BibleTranslation,
+} from './bibleTranslations'
 
 interface BibleTranslationContextValue {
   translation: BibleTranslation
@@ -19,15 +23,11 @@ interface BibleTranslationContextValue {
 const BibleTranslationContext = createContext<BibleTranslationContextValue | null>(null)
 
 export function BibleTranslationProvider({ children }: { children: ReactNode }) {
-  const [translation, setTranslation] = useState<BibleTranslation>('niv')
+  const [translation, setTranslation] = useState<BibleTranslation>(DEFAULT_BIBLE_TRANSLATION)
   const cacheRef = useRef(new Map<string, string>())
 
   const getDisplayText = useCallback(
     async (passage: Passage) => {
-      if (translation === 'niv') {
-        return passage.text
-      }
-
       const cacheKey = `${passage.id}:${translation}`
       const cached = cacheRef.current.get(cacheKey)
       if (cached) {
