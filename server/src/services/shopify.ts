@@ -15,12 +15,32 @@ interface ShopifyDraftOrderResponse {
 export interface CreateShopifyCheckoutParams {
   orderId: string
   designId: string
-  email: string
   amountCents: number
   label: string
-  shipping: ShippingAddress
   reference?: string
   designImageUrl?: string
+}
+
+export interface ShopifyOrderPayload {
+  id?: number
+  email?: string
+  financial_status?: string
+  draft_order_id?: number
+  shipping_address?: {
+    first_name?: string
+    last_name?: string
+    name?: string
+    address1?: string
+    address2?: string
+    city?: string
+    province?: string
+    province_code?: string
+    country?: string
+    country_code?: string
+    zip?: string
+  }
+  note_attributes?: Array<{ name?: string; value?: string }>
+  line_items?: Array<{ properties?: Array<{ name?: string; value?: string }> }>
 }
 
 function shopifyApiBase(): string {
@@ -54,24 +74,11 @@ async function shopifyFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return data
 }
 
-function splitName(fullName: string): { first_name: string; last_name: string } {
-  const parts = fullName.trim().split(/\s+/)
-  if (parts.length === 1) {
-    return { first_name: parts[0] ?? 'Customer', last_name: '-' }
-  }
-  return {
-    first_name: parts[0] ?? 'Customer',
-    last_name: parts.slice(1).join(' '),
-  }
-}
-
-/** Create a draft order and return its invoice/checkout URL. */
+/** Create a draft order invoice URL — Shopify checkout collects email + shipping. */
 export async function createShopifyDraftCheckout(
   params: CreateShopifyCheckoutParams,
 ): Promise<{ checkoutUrl: string; draftOrderId: string }> {
-  const { first_name, last_name } = splitName(params.shipping.name)
   const price = (params.amountCents / 100).toFixed(2)
-  const country = params.shipping.country.trim().toUpperCase() || 'US'
 
   const properties: Array<{ name: string; value: string }> = [
     { name: 'passage_order_id', value: params.orderId },
@@ -86,7 +93,6 @@ export async function createShopifyDraftCheckout(
 
   const body = {
     draft_order: {
-      email: params.email,
       note: `Passage order ${params.orderId}`,
       note_attributes: [
         { name: 'passage_order_id', value: params.orderId },
@@ -101,18 +107,7 @@ export async function createShopifyDraftCheckout(
           properties,
         },
       ],
-      shipping_address: {
-        first_name,
-        last_name,
-        address1: params.shipping.line1,
-        address2: params.shipping.line2 ?? '',
-        city: params.shipping.city,
-        province: params.shipping.state,
-        country,
-        zip: params.shipping.postalCode,
-      },
       tags: 'passage-print',
-      use_customer_default_address: false,
     },
   }
 
@@ -147,10 +142,9 @@ export function verifyShopifyWebhookHmac(rawBody: Buffer, hmacHeader: string): b
   }
 }
 
-export function extractPassageOrderIdFromShopifyOrder(order: {
-  note_attributes?: Array<{ name?: string; value?: string }>
-  line_items?: Array<{ properties?: Array<{ name?: string; value?: string }> }>
-}): string | undefined {
+export function extractPassageOrderIdFromShopifyOrder(
+  order: ShopifyOrderPayload,
+): string | undefined {
   const fromNotes = order.note_attributes?.find(
     (attr) => attr.name === 'passage_order_id',
   )?.value
@@ -162,4 +156,27 @@ export function extractPassageOrderIdFromShopifyOrder(order: {
   }
 
   return undefined
+}
+
+export function extractShippingFromShopifyOrder(
+  order: ShopifyOrderPayload,
+): ShippingAddress | undefined {
+  const address = order.shipping_address
+  if (!address?.address1 || !address.city) return undefined
+
+  const name =
+    address.name?.trim() ||
+    [address.first_name, address.last_name].filter(Boolean).join(' ').trim()
+
+  if (!name) return undefined
+
+  return {
+    name,
+    line1: address.address1,
+    line2: address.address2 || undefined,
+    city: address.city,
+    state: address.province_code || address.province || '',
+    postalCode: address.zip || '',
+    country: address.country_code || address.country || 'US',
+  }
 }

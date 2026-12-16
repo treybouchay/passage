@@ -76,9 +76,13 @@ export async function uploadPrintDesign(
 
 export async function createPrintCheckout(params: {
   designId: string
-  email: string
-  shipping: ShippingAddress
-}): Promise<{ orderId: string; checkoutUrl?: string; redirectUrl?: string; mock?: boolean }> {
+}): Promise<{
+  orderId: string
+  checkoutUrl?: string
+  redirectUrl?: string
+  mock?: boolean
+  provider?: string
+}> {
   const response = await fetch(`${API_BASE}/api/orders/checkout`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

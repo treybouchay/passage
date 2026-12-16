@@ -1,10 +1,15 @@
 import type { Request, Response } from 'express'
 import type Stripe from 'stripe'
 import { isShopifyConfigured, isStripeConfigured } from '../config.js'
-import { constructWebhookEvent } from '../services/stripe.js'
+import {
+  constructWebhookEvent,
+  extractShippingFromStripeSession,
+} from '../services/stripe.js'
 import {
   extractPassageOrderIdFromShopifyOrder,
+  extractShippingFromShopifyOrder,
   verifyShopifyWebhookHmac,
+  type ShopifyOrderPayload,
 } from '../services/shopify.js'
 import {
   getOrder,
@@ -45,6 +50,14 @@ export async function stripeWebhookHandler(req: Request, res: Response): Promise
 
       if (order && order.status === 'pending_payment') {
         order.status = 'paid'
+        order.email =
+          session.customer_details?.email ??
+          session.customer_email ??
+          order.email
+        const shipping = extractShippingFromStripeSession(session)
+        if (shipping) {
+          order.shipping = shipping
+        }
         order.stripePaymentIntentId =
           typeof session.payment_intent === 'string' ? session.payment_intent : undefined
         order.updatedAt = Date.now()
@@ -85,13 +98,7 @@ export async function shopifyWebhookHandler(req: Request, res: Response): Promis
   try {
     const topic = req.headers['x-shopify-topic']
     if (topic === 'orders/paid' || topic === 'orders/create') {
-      const shopifyOrder = JSON.parse(rawBody.toString('utf8')) as {
-        id?: number
-        financial_status?: string
-        draft_order_id?: number
-        note_attributes?: Array<{ name?: string; value?: string }>
-        line_items?: Array<{ properties?: Array<{ name?: string; value?: string }> }>
-      }
+      const shopifyOrder = JSON.parse(rawBody.toString('utf8')) as ShopifyOrderPayload
 
       const paid =
         topic === 'orders/paid' ||
@@ -108,6 +115,13 @@ export async function shopifyWebhookHandler(req: Request, res: Response): Promis
 
         if (order && order.status === 'pending_payment') {
           order.status = 'paid'
+          if (shopifyOrder.email) {
+            order.email = shopifyOrder.email
+          }
+          const shipping = extractShippingFromShopifyOrder(shopifyOrder)
+          if (shipping) {
+            order.shipping = shipping
+          }
           if (shopifyOrder.id) {
             order.shopifyOrderId = String(shopifyOrder.id)
           }

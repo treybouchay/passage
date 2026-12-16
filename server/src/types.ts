@@ -63,6 +63,7 @@ export interface Order {
 
 export interface CheckoutRequestBody {
   designId: string
-  email: string
-  shipping: ShippingAddress
+  /** Optional — Shopify/Stripe checkout collect email + shipping. */
+  email?: string
+  shipping?: ShippingAddress
 }

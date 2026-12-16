@@ -25,21 +25,10 @@ import {
   formatPrice,
   PRINT_PRICES_USD,
   uploadPrintDesign,
-  type ShippingAddress,
 } from '../lib/ordersApi'
 import { FRAME_STYLES, PRINT_SIZES, type FrameStyle, type PrintSize } from '../lib/framedPrint'
 
 type WallpaperTab = 'framed' | 'phone'
-
-const EMPTY_SHIPPING: ShippingAddress = {
-  name: '',
-  line1: '',
-  line2: '',
-  city: '',
-  state: '',
-  postalCode: '',
-  country: 'CA',
-}
 
 function linesToText(lines: string[]): string {
   return lines.join('\n')
@@ -88,11 +77,8 @@ export function PassageWallpaperModal({
     lines: string[]
   } | null>(null)
   const [isOrdering, setIsOrdering] = useState(false)
-  const [showOrderForm, setShowOrderForm] = useState(false)
   const [apiReady, setApiReady] = useState<boolean | null>(null)
   const [mockPayments, setMockPayments] = useState(false)
-  const [shipping, setShipping] = useState<ShippingAddress>(EMPTY_SHIPPING)
-  const [email, setEmail] = useState('')
   const [status, setStatus] = useState<string | null>(null)
   const scheme = getPassageColorScheme(colorStyle)
   const previewLines = useMemo(() => textToLines(lineText), [lineText])
@@ -118,7 +104,6 @@ export function PassageWallpaperModal({
     setTranslation(DEFAULT_BIBLE_TRANSLATION)
     setScriptureText('')
     setStatus(null)
-    setShowOrderForm(false)
   }
 
   useEffect(() => {
@@ -257,23 +242,9 @@ export function PassageWallpaperModal({
     }
   }
 
-  function updateShipping(key: keyof ShippingAddress, value: string) {
-    setShipping((current) => ({ ...current, [key]: value }))
-  }
-
   async function handleOrder() {
     if (exportLines.length === 0) {
       setStatus('add at least one line of text')
-      return
-    }
-
-    if (!showOrderForm) {
-      setShowOrderForm(true)
-      return
-    }
-
-    if (!email.trim() || !shipping.name.trim() || !shipping.line1.trim() || !shipping.city.trim() || !shipping.postalCode.trim()) {
-      setStatus('fill in email and shipping address')
       return
     }
 
@@ -297,18 +268,8 @@ export function PassageWallpaperModal({
         spacing,
       })
 
-      const checkout = await createPrintCheckout({
-        designId,
-        email: email.trim(),
-        shipping: {
-          ...shipping,
-          name: shipping.name.trim(),
-          line1: shipping.line1.trim(),
-          city: shipping.city.trim(),
-          postalCode: shipping.postalCode.trim(),
-          country: shipping.country.trim() || 'US',
-        },
-      })
+      // Email + shipping are collected on Shopify (or Stripe) checkout — not here.
+      const checkout = await createPrintCheckout({ designId })
 
       if (checkout.checkoutUrl) {
         window.location.href = checkout.checkoutUrl
@@ -542,81 +503,6 @@ export function PassageWallpaperModal({
             </div>
           </div>
 
-          {tab === 'framed' && showOrderForm ? (
-            <div className="wallpaper-checkout">
-              <p className="wallpaper-checkout-title">shipping</p>
-              <div className="wallpaper-order-form">
-                <label className="wallpaper-order-field">
-                  <span>email</span>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                  />
-                </label>
-                <label className="wallpaper-order-field">
-                  <span>name</span>
-                  <input
-                    type="text"
-                    value={shipping.name}
-                    onChange={(e) => updateShipping('name', e.target.value)}
-                    autoComplete="name"
-                  />
-                </label>
-                <label className="wallpaper-order-field">
-                  <span>address</span>
-                  <input
-                    type="text"
-                    value={shipping.line1}
-                    onChange={(e) => updateShipping('line1', e.target.value)}
-                    autoComplete="address-line1"
-                  />
-                </label>
-                <label className="wallpaper-order-field">
-                  <span>city</span>
-                  <input
-                    type="text"
-                    value={shipping.city}
-                    onChange={(e) => updateShipping('city', e.target.value)}
-                    autoComplete="address-level2"
-                  />
-                </label>
-                <div className="wallpaper-order-row">
-                  <label className="wallpaper-order-field">
-                    <span>state</span>
-                    <input
-                      type="text"
-                      value={shipping.state}
-                      onChange={(e) => updateShipping('state', e.target.value)}
-                      autoComplete="address-level1"
-                      placeholder="ON"
-                    />
-                  </label>
-                  <label className="wallpaper-order-field">
-                    <span>zip</span>
-                    <input
-                      type="text"
-                      value={shipping.postalCode}
-                      onChange={(e) => updateShipping('postalCode', e.target.value)}
-                      autoComplete="postal-code"
-                    />
-                  </label>
-                </div>
-                <label className="wallpaper-order-field">
-                  <span>country</span>
-                  <input
-                    type="text"
-                    value={shipping.country}
-                    onChange={(e) => updateShipping('country', e.target.value)}
-                    autoComplete="country"
-                    placeholder="CA"
-                  />
-                </label>
-              </div>
-            </div>
-          ) : null}
-
           <div className="wallpaper-modal-actions wallpaper-modal-actions--stacked">
             {tab === 'framed' ? (
               <>
@@ -626,7 +512,9 @@ export function PassageWallpaperModal({
                   </p>
                 ) : mockPayments ? (
                   <p className="wallpaper-order-hint">test mode — no real charge</p>
-                ) : null}
+                ) : (
+                  <p className="wallpaper-order-hint">checkout opens in a secure payment page</p>
+                )}
                 <button
                   type="button"
                   className="prayer-save-btn wallpaper-save-btn"
@@ -635,10 +523,8 @@ export function PassageWallpaperModal({
                 >
                   {isOrdering
                     ? 'processing…'
-                    : showOrderForm
-                      ? mockPayments
-                        ? `place test order · ${formatPrice(printPrice)}`
-                        : `place order · ${formatPrice(printPrice)}`
+                    : mockPayments
+                      ? `place test order · ${formatPrice(printPrice)}`
                       : `order print · ${formatPrice(printPrice)}`}
                 </button>
               </>

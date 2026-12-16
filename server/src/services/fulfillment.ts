@@ -20,6 +20,14 @@ export async function fulfillPaidOrder(orderId: string): Promise<void> {
     throw new Error(order.error)
   }
 
+  if (!order.email || !order.shipping?.name || !order.shipping.line1 || !order.shipping.city) {
+    order.status = 'failed'
+    order.error = 'Missing shipping details from checkout'
+    order.updatedAt = Date.now()
+    await upsertOrder(order)
+    throw new Error(order.error)
+  }
+
   try {
     const { printfulOrderId } = await submitPrintfulOrder(order, design)
     order.status = 'submitted'

@@ -1,5 +1,6 @@
 import Stripe from 'stripe'
 import { config, isStripeConfigured } from '../config.js'
+import type { ShippingAddress } from '../types.js'
 
 let stripe: Stripe | null = null
 
@@ -15,7 +16,6 @@ function getStripe(): Stripe {
 
 export interface CreateCheckoutParams {
   orderId: string
-  email: string
   amountCents: number
   label: string
   successUrl: string
@@ -28,7 +28,6 @@ export async function createCheckoutSession(
   const client = getStripe()
   const session = await client.checkout.sessions.create({
     mode: 'payment',
-    customer_email: params.email,
     line_items: [
       {
         quantity: 1,
@@ -42,6 +41,9 @@ export async function createCheckoutSession(
         },
       },
     ],
+    shipping_address_collection: {
+      allowed_countries: ['US', 'CA'],
+    },
     metadata: {
       orderId: params.orderId,
     },
@@ -64,6 +66,25 @@ export async function createCheckoutSession(
 export function constructWebhookEvent(payload: Buffer, signature: string): Stripe.Event {
   const client = getStripe()
   return client.webhooks.constructEvent(payload, signature, config.stripeWebhookSecret)
+}
+
+export function extractShippingFromStripeSession(
+  session: Stripe.Checkout.Session,
+): ShippingAddress | undefined {
+  const shipping = session.collected_information?.shipping_details
+    ?? (session as { shipping_details?: Stripe.Checkout.Session.ShippingDetails }).shipping_details
+  const address = shipping?.address
+  if (!shipping?.name || !address?.line1 || !address.city) return undefined
+
+  return {
+    name: shipping.name,
+    line1: address.line1,
+    line2: address.line2 || undefined,
+    city: address.city,
+    state: address.state || '',
+    postalCode: address.postal_code || '',
+    country: address.country || 'US',
+  }
 }
 
 export async function retrieveCheckoutSession(

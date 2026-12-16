@@ -10,17 +10,26 @@ import { getDesign, getOrder, upsertOrder } from '../store.js'
 import { createCheckoutSession } from '../services/stripe.js'
 import { createShopifyDraftCheckout } from '../services/shopify.js'
 import { fulfillPaidOrder } from '../services/fulfillment.js'
-import type { CheckoutRequestBody, Order } from '../types.js'
+import type { CheckoutRequestBody, Order, ShippingAddress } from '../types.js'
 
 export const ordersRouter = Router()
+
+const MOCK_SHIPPING: ShippingAddress = {
+  name: 'Test Customer',
+  line1: '1 Test Street',
+  city: 'Toronto',
+  state: 'ON',
+  postalCode: 'M5V 2T6',
+  country: 'CA',
+}
 
 ordersRouter.post('/checkout', async (req, res) => {
   try {
     const body = req.body as CheckoutRequestBody
-    const { designId, email, shipping } = body
+    const { designId } = body
 
-    if (!designId || !email || !shipping?.name || !shipping?.line1 || !shipping?.city) {
-      res.status(400).json({ error: 'Missing checkout fields' })
+    if (!designId) {
+      res.status(400).json({ error: 'Missing designId' })
       return
     }
 
@@ -37,15 +46,14 @@ ordersRouter.post('/checkout', async (req, res) => {
     const order: Order = {
       id: orderId,
       designId,
-      email,
+      email: '',
       shipping: {
-        name: shipping.name,
-        line1: shipping.line1,
-        line2: shipping.line2,
-        city: shipping.city,
-        state: shipping.state ?? '',
-        postalCode: shipping.postalCode,
-        country: shipping.country ?? 'US',
+        name: '',
+        line1: '',
+        city: '',
+        state: '',
+        postalCode: '',
+        country: '',
       },
       amountCents,
       currency: 'usd',
@@ -56,6 +64,8 @@ ordersRouter.post('/checkout', async (req, res) => {
 
     if (config.checkoutProvider === 'mock') {
       order.status = 'paid'
+      order.email = 'test@mypassage.io'
+      order.shipping = MOCK_SHIPPING
       order.stripeSessionId = `mock_session_${orderId}`
       await upsertOrder(order)
       await fulfillPaidOrder(orderId)
@@ -79,10 +89,8 @@ ordersRouter.post('/checkout', async (req, res) => {
       const { checkoutUrl, draftOrderId } = await createShopifyDraftCheckout({
         orderId,
         designId: design.id,
-        email,
         amountCents,
         label,
-        shipping: order.shipping,
         reference: design.reference,
         designImageUrl,
       })
@@ -100,7 +108,6 @@ ordersRouter.post('/checkout', async (req, res) => {
 
     const { url, sessionId } = await createCheckoutSession({
       orderId,
-      email,
       amountCents,
       label,
       successUrl: `${config.clientOrigin}?order=success&orderId=${orderId}`,
@@ -150,6 +157,8 @@ ordersRouter.post('/:id/confirm-mock', async (req, res) => {
   }
 
   order.status = 'paid'
+  order.email = order.email || 'test@mypassage.io'
+  order.shipping = order.shipping?.line1 ? order.shipping : MOCK_SHIPPING
   order.updatedAt = Date.now()
   await upsertOrder(order)
   await fulfillPaidOrder(order.id)
