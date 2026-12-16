@@ -484,6 +484,34 @@
   touch-action: none;
 }
 
+.trace-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.trace-skip {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0.2rem 0.4rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.trace-skip:hover {
+  color: var(--accent);
+}
+
 .trace-hint {
   font-size: 0.72rem;
   font-weight: 500;

@@ -636,7 +636,9 @@ export function PassageWallpaperModal({
                   {isOrdering
                     ? 'processing…'
                     : showOrderForm
-                      ? `place test order · ${formatPrice(printPrice)}`
+                      ? mockPayments
+                        ? `place test order · ${formatPrice(printPrice)}`
+                        : `place order · ${formatPrice(printPrice)}`
                       : `order print · ${formatPrice(printPrice)}`}
                 </button>
               </>

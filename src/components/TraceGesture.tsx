@@ -46,6 +46,7 @@ function CrossHaloRays() {
 
 interface TraceGestureProps {
   onComplete: () => void
+  onSkip?: () => void
 }
 
 interface Point {
@@ -205,7 +206,7 @@ function hitRatio(hits: boolean[]) {
   return hits.filter(Boolean).length / hits.length
 }
 
-export function TraceGesture({ onComplete }: TraceGestureProps) {
+export function TraceGesture({ onComplete, onSkip }: TraceGestureProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const pathRef = useRef<SVGPathElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
@@ -370,7 +371,16 @@ export function TraceGesture({ onComplete }: TraceGestureProps) {
           />
         </div>
       </div>
-        {!celebrating && <p className="trace-hint">trace the cross to begin.</p>}
+        {!celebrating ? (
+          <div className="trace-actions">
+            <p className="trace-hint">trace the cross to begin.</p>
+            {onSkip ? (
+              <button type="button" className="trace-skip" onClick={onSkip}>
+                skip
+              </button>
+            ) : null}
+          </div>
+        ) : null}
     </div>
   )
 }

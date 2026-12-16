@@ -261,6 +261,10 @@ function App() {
                       persistUnlocked()
                       setUnlocked(true)
                     }}
+                    onSkip={() => {
+                      persistUnlocked()
+                      setUnlocked(true)
+                    }}
                   />
                 ) : (
                   <>
