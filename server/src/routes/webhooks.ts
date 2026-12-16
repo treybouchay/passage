@@ -1,8 +1,17 @@
 import type { Request, Response } from 'express'
 import type Stripe from 'stripe'
-import { isStripeConfigured } from '../config.js'
+import { isShopifyConfigured, isStripeConfigured } from '../config.js'
 import { constructWebhookEvent } from '../services/stripe.js'
-import { getOrder, getOrderByStripeSession, upsertOrder } from '../store.js'
+import {
+  extractPassageOrderIdFromShopifyOrder,
+  verifyShopifyWebhookHmac,
+} from '../services/shopify.js'
+import {
+  getOrder,
+  getOrderByShopifyDraftId,
+  getOrderByStripeSession,
+  upsertOrder,
+} from '../store.js'
 import { fulfillPaidOrder } from '../services/fulfillment.js'
 
 export async function stripeWebhookHandler(req: Request, res: Response): Promise<void> {
@@ -43,7 +52,6 @@ export async function stripeWebhookHandler(req: Request, res: Response): Promise
         try {
           await fulfillPaidOrder(order.id)
         } catch (error) {
-          // Payment is already captured — do not 500 or Stripe will retry forever.
           console.error('[stripe webhook] fulfillment failed', order.id, error)
         }
       }
@@ -52,6 +60,71 @@ export async function stripeWebhookHandler(req: Request, res: Response): Promise
     res.json({ received: true })
   } catch (error) {
     console.error('[stripe webhook]', error)
+    res.status(500).json({ error: 'Webhook handler failed' })
+  }
+}
+
+export async function shopifyWebhookHandler(req: Request, res: Response): Promise<void> {
+  if (!isShopifyConfigured()) {
+    res.status(503).json({ error: 'Shopify not configured' })
+    return
+  }
+
+  const hmac = req.headers['x-shopify-hmac-sha256']
+  if (!hmac || typeof hmac !== 'string') {
+    res.status(401).json({ error: 'Missing Shopify HMAC header' })
+    return
+  }
+
+  const rawBody = req.body as Buffer
+  if (!verifyShopifyWebhookHmac(rawBody, hmac)) {
+    res.status(401).json({ error: 'Invalid Shopify HMAC' })
+    return
+  }
+
+  try {
+    const topic = req.headers['x-shopify-topic']
+    if (topic === 'orders/paid' || topic === 'orders/create') {
+      const shopifyOrder = JSON.parse(rawBody.toString('utf8')) as {
+        id?: number
+        financial_status?: string
+        draft_order_id?: number
+        note_attributes?: Array<{ name?: string; value?: string }>
+        line_items?: Array<{ properties?: Array<{ name?: string; value?: string }> }>
+      }
+
+      const paid =
+        topic === 'orders/paid' ||
+        shopifyOrder.financial_status === 'paid' ||
+        shopifyOrder.financial_status === 'partially_paid'
+
+      if (paid) {
+        const orderId = extractPassageOrderIdFromShopifyOrder(shopifyOrder)
+        const order =
+          (orderId ? await getOrder(orderId) : undefined) ??
+          (shopifyOrder.draft_order_id
+            ? await getOrderByShopifyDraftId(String(shopifyOrder.draft_order_id))
+            : undefined)
+
+        if (order && order.status === 'pending_payment') {
+          order.status = 'paid'
+          if (shopifyOrder.id) {
+            order.shopifyOrderId = String(shopifyOrder.id)
+          }
+          order.updatedAt = Date.now()
+          await upsertOrder(order)
+          try {
+            await fulfillPaidOrder(order.id)
+          } catch (error) {
+            console.error('[shopify webhook] fulfillment failed', order.id, error)
+          }
+        }
+      }
+    }
+
+    res.status(200).send('ok')
+  } catch (error) {
+    console.error('[shopify webhook]', error)
     res.status(500).json({ error: 'Webhook handler failed' })
   }
 }

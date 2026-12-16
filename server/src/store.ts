@@ -64,6 +64,13 @@ export async function getOrderByStripeSession(
   return orders.find((order) => order.stripeSessionId === sessionId)
 }
 
+export async function getOrderByShopifyDraftId(
+  draftOrderId: string,
+): Promise<Order | undefined> {
+  const orders = await loadOrders()
+  return orders.find((order) => order.shopifyDraftOrderId === draftOrderId)
+}
+
 export async function upsertOrder(order: Order): Promise<void> {
   const orders = await loadOrders()
   const index = orders.findIndex((item) => item.id === order.id)

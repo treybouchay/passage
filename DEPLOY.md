@@ -76,7 +76,30 @@ Get a free Ticketmaster Discovery key (the public sample key is rate-limited and
 
 ---
 
-## 5. Enable Stripe later (prints)
+## 5. Enable Shopify checkout (prints — preferred)
+
+Passage keeps the framed preview editor; Shopify handles payment (Shop Pay / familiar checkout). Printful fulfillment stays on your API.
+
+1. Create a Shopify store (development store is fine for testing).
+2. **Settings → Apps and sales channels → Develop apps → Create an app**
+   - Allow Admin API scopes: `write_draft_orders`, `read_draft_orders`, `read_orders`, `write_orders` (as needed)
+   - Install app → copy **Admin API access token**
+3. Set on the **api** component:
+   - `SHOPIFY_STORE_DOMAIN` = `your-store.myshopify.com`
+   - `SHOPIFY_ADMIN_ACCESS_TOKEN` = `shpat_…`
+   - `CHECKOUT_PROVIDER=shopify` (optional; auto-selects Shopify when the two above are set)
+4. **Settings → Notifications → Webhooks** (or app webhooks) → add:
+   - URL: `https://mypassage.io/api/webhooks/shopify`
+   - Event: **Order payment** / `orders/paid`
+   - Copy the webhook signing secret → `SHOPIFY_WEBHOOK_SECRET`
+5. Redeploy. Health should show `"checkoutProvider":"shopify"`.
+6. Place a test order from Passage → you should land on a Shopify invoice/checkout page.
+
+Stripe can remain configured as a fallback (`CHECKOUT_PROVIDER=stripe`) but is not required once Shopify works.
+
+---
+
+## 6. Enable Stripe (optional fallback)
 
 1. [Stripe Dashboard](https://dashboard.stripe.com) → **Developers → Webhooks** → add endpoint:
    - URL: `https://mypassage.io/api/webhooks/stripe`
@@ -84,21 +107,22 @@ Get a free Ticketmaster Discovery key (the public sample key is rate-limited and
 2. Set on the **api** component:
    - `STRIPE_SECRET_KEY`
    - `STRIPE_WEBHOOK_SECRET`
-3. Remove or set `MOCK_PAYMENTS=false` only after keys are set (mock is automatic when `STRIPE_SECRET_KEY` is empty).
+3. Set `CHECKOUT_PROVIDER=stripe` if Shopify is also configured and you want Stripe instead.
 4. Test in **Test mode** before going live.
 
 ---
 
-## 6. Enable Printful later
+## 7. Enable Printful later
 
 1. Create a [Printful](https://www.printful.com) store and API key.
 2. Set `PRINTFUL_API_KEY` on the api component.
 3. Fill in `PRINTFUL_VARIANTS` in `server/src/config.ts` with real catalog variant IDs (size × frame).
-4. Test a mock-payment order end-to-end before turning on Stripe live.
+4. Test a mock-payment order end-to-end before turning on live checkout.
+5. Optional: `PRINTFUL_AUTO_CONFIRM=true` to submit Printful orders automatically (otherwise drafts).
 
 ---
 
-## 7. Costs (rough)
+## 8. Costs (rough)
 
 - **Static site**: low / often free tier eligible.
 - **API** (`basic-xxs`): ~$5/mo.
@@ -107,7 +131,7 @@ Get a free Ticketmaster Discovery key (the public sample key is rate-limited and
 
 ---
 
-## 8. Deploy updates
+## 9. Deploy updates
 
 Pushes to **`main`** auto-deploy if `deploy_on_push: true` (default in spec).
 

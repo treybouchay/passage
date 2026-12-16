@@ -53,6 +53,8 @@ export interface Order {
   status: OrderStatus
   stripeSessionId?: string
   stripePaymentIntentId?: string
+  shopifyDraftOrderId?: string
+  shopifyOrderId?: string
   printfulOrderId?: string
   error?: string
   createdAt: number

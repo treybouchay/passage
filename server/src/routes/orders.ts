@@ -1,8 +1,14 @@
 import { Router } from 'express'
 import { v4 as uuidv4 } from 'uuid'
-import { config, isStripeConfigured, PRINT_PRICES_USD } from '../config.js'
+import {
+  config,
+  isShopifyConfigured,
+  isStripeConfigured,
+  PRINT_PRICES_USD,
+} from '../config.js'
 import { getDesign, getOrder, upsertOrder } from '../store.js'
 import { createCheckoutSession } from '../services/stripe.js'
+import { createShopifyDraftCheckout } from '../services/shopify.js'
 import { fulfillPaidOrder } from '../services/fulfillment.js'
 import type { CheckoutRequestBody, Order } from '../types.js'
 
@@ -48,7 +54,7 @@ ordersRouter.post('/checkout', async (req, res) => {
       updatedAt: now,
     }
 
-    if (config.mockPayments || !isStripeConfigured()) {
+    if (config.checkoutProvider === 'mock') {
       order.status = 'paid'
       order.stripeSessionId = `mock_session_${orderId}`
       await upsertOrder(order)
@@ -62,6 +68,36 @@ ordersRouter.post('/checkout', async (req, res) => {
     }
 
     const label = `Framed print ${design.printSize.replace('x', '×')}" · ${design.frameStyle}`
+    const designImageUrl = `${config.clientOrigin.replace(/\/$/, '')}/api/designs/${design.id}/image`
+
+    if (config.checkoutProvider === 'shopify') {
+      if (!isShopifyConfigured()) {
+        res.status(503).json({ error: 'Shopify is not configured' })
+        return
+      }
+
+      const { checkoutUrl, draftOrderId } = await createShopifyDraftCheckout({
+        orderId,
+        designId: design.id,
+        email,
+        amountCents,
+        label,
+        shipping: order.shipping,
+        reference: design.reference,
+        designImageUrl,
+      })
+
+      order.shopifyDraftOrderId = draftOrderId
+      await upsertOrder(order)
+      res.json({ orderId, checkoutUrl, provider: 'shopify' })
+      return
+    }
+
+    if (!isStripeConfigured()) {
+      res.status(503).json({ error: 'Stripe is not configured' })
+      return
+    }
+
     const { url, sessionId } = await createCheckoutSession({
       orderId,
       email,
@@ -74,7 +110,7 @@ ordersRouter.post('/checkout', async (req, res) => {
     order.stripeSessionId = sessionId
     await upsertOrder(order)
 
-    res.json({ orderId, checkoutUrl: url })
+    res.json({ orderId, checkoutUrl: url, provider: 'stripe' })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Checkout failed'
     res.status(500).json({ error: message })

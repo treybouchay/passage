@@ -36,12 +36,20 @@ export interface OrderSummary {
 
 const API_BASE = import.meta.env.VITE_API_URL ?? ''
 
-export async function checkOrdersApi(): Promise<boolean> {
+export interface OrdersApiHealth {
+  ok: boolean
+  checkoutProvider?: 'shopify' | 'stripe' | 'mock'
+  mockPayments?: boolean
+  mockPrintful?: boolean
+}
+
+export async function checkOrdersApi(): Promise<OrdersApiHealth | null> {
   try {
     const response = await fetch(`${API_BASE}/api/health`)
-    return response.ok
+    if (!response.ok) return null
+    return (await response.json()) as OrdersApiHealth
   } catch {
-    return false
+    return null
   }
 }
 

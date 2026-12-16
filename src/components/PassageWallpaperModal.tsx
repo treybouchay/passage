@@ -90,6 +90,7 @@ export function PassageWallpaperModal({
   const [isOrdering, setIsOrdering] = useState(false)
   const [showOrderForm, setShowOrderForm] = useState(false)
   const [apiReady, setApiReady] = useState<boolean | null>(null)
+  const [mockPayments, setMockPayments] = useState(false)
   const [shipping, setShipping] = useState<ShippingAddress>(EMPTY_SHIPPING)
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<string | null>(null)
@@ -105,7 +106,10 @@ export function PassageWallpaperModal({
 
   useEffect(() => {
     if (tab !== 'framed') return
-    checkOrdersApi().then(setApiReady)
+    checkOrdersApi().then((health) => {
+      setApiReady(Boolean(health?.ok))
+      setMockPayments(Boolean(health?.mockPayments))
+    })
   }, [tab])
 
   function selectRelatedPassage(next: Passage) {
@@ -620,7 +624,7 @@ export function PassageWallpaperModal({
                   <p className="wallpaper-order-hint">
                     restart dev server — <code>npm run dev</code> starts the order API too
                   </p>
-                ) : apiReady ? (
+                ) : mockPayments ? (
                   <p className="wallpaper-order-hint">test mode — no real charge</p>
                 ) : null}
                 <button
